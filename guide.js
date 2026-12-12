@@ -7,30 +7,11 @@ const lines = n => Array.from({ length: n }, (_, i) => `<i class="g-ln" style="w
 function mocks(t) {
   const [mFrom, mSubj, mBody, mBtn] = t.mockMail;
   return [
-    // 1. avatar menu -> Settings
-    win("strava.com/dashboard", `
-<div class="g-top"><span class="g-logo"></span><i class="g-nav"></i><i class="g-nav"></i><i class="g-nav s"></i><span class="g-sp"></span><span class="g-btn o">Subscribe</span><span class="g-av"></span><span class="g-chev">⌄</span></div>
-<div class="g-menu">
-<span>Find Friends</span><span>My Profile</span><span class="hl">Settings${CURSOR}</span><span>Apps</span><span>Log Out</span>
-</div>
-<div class="g-feed">${lines(4)}</div>`),
-    // 2. sidebar -> My Account
-    win("strava.com/settings/profile", `
+    // 1. open the download page directly and request the archive
+    `<div class="g-win"><div class="g-bar"><i></i><i></i><i></i><span class="g-url"><em>strava.com/athlete/download_my_account</em></span></div><div class="g-page">
 <div class="g-top"><span class="g-logo"></span><i class="g-nav"></i><i class="g-nav"></i><span class="g-sp"></span><span class="g-av"></span></div>
-<div class="g-split">
-<div class="g-side"><span>My Profile</span><span class="on hl">My Account${CURSOR}</span><span>My Performance</span><span>Display Preferences</span><span>Privacy Controls</span><span>Data Permissions</span></div>
-<div class="g-main"><b class="g-h">My Account</b>${lines(5)}</div>
-</div>`),
-    // 3. Download your account -> Get Started -> Request Your Archive
-    win("strava.com/account", `
-<div class="g-scroll">
-<div class="g-sec dim"><b>Login Details</b><u>Change Email Address</u></div>
-<div class="g-sec focus"><b>Download your account</b><p>This archive will include your activities, photos, posts, Routes and more.</p><span class="g-btn line hl">Get Started${CURSOR}</span></div>
-<div class="g-arrow">↓</div>
-<div class="g-sec focus"><span class="g-btn o hl2">Request Your Archive</span></div>
-<div class="g-sec dim"><b>Delete your account</b></div>
-</div>
-<span class="g-wheel" aria-hidden="true"></span>`),
+<div class="g-dl"><b class="g-h">Download Your Account</b><p>This archive will include your activities, photos, posts, Routes and more.</p>${lines(2)}<span class="g-btn o hl">Request Your Archive${CURSOR}</span></div>
+</div></div>`,
     // 4. email
     `<div class="g-win mail"><div class="g-bar"><i></i><i></i><i></i><span>Inbox</span></div><div class="g-page">
 <div class="g-mailrow"><span class="g-mav">S</span><div><b>${mFrom}</b><small>${mSubj}</small></div></div>
@@ -49,8 +30,8 @@ export function renderGuide(el, t) {
 <ol class="g-steps">${t.guide.map(([h, p], i) => `
 <li class="g-step">
 <div class="g-txt"><span class="g-n">${i + 1}</span><h3>${h}</h3><p>${p}</p>
-${i === 1 ? `<a class="btn ghost sm" href="https://www.strava.com/account" target="_blank" rel="noopener">${t.openAccount}</a>` : ""}
-${i === 4 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
+${i === 0 ? `<a class="btn ghost sm" href="https://www.strava.com/athlete/download_my_account" target="_blank" rel="noopener">${t.openAccount}</a>` : ""}
+${i === 2 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
 </div>
 <div class="g-ill" aria-hidden="true">${m[i]}</div>
 </li>`).join("")}</ol>`;

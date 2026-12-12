@@ -30,7 +30,7 @@ if (isPhone && !sessionStorage.getItem("yr-mobnote")) {
     try { await navigator.clipboard.writeText(text); } catch { prompt("", text); return; }
     const old = btn.textContent; btn.textContent = T().mobCopied; setTimeout(() => (btn.textContent = T()[btn.dataset.t] || old), 2200);
   };
-  $("mncopy").onclick = e => copy("https://www.strava.com/account", e.currentTarget);
+  $("mncopy").onclick = e => copy("https://www.strava.com/athlete/download_my_account", e.currentTarget);
   $("mnsend").onclick = e => {
     const url = location.href.split("#")[0];
     if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {});
