@@ -105,6 +105,14 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
 .drop .dp{position:relative;color:#C4C4C4;max-width:540px;line-height:1.6}
 .drop .btn,.drop .status{position:relative}
 .drop input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+/* phone notice */
+.mobnote{position:relative;margin:22px 0 0;width:100%;max-width:420px;text-align:left;padding:18px 18px 16px;border-radius:22px;background:rgba(252,76,2,.1);border:1px solid rgba(252,76,2,.45);display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:6px;align-items:center}
+.mobnote .mn-ic{width:26px;height:26px;fill:var(--o2)}
+.mobnote b{font-size:16px;padding-right:22px}
+.mobnote p{grid-column:1/-1;margin:2px 0 0;font-size:14px;line-height:1.6;color:#D8D8D8}
+.mn-btns{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.mn-btns .btn{padding:11px 8px;font-size:13px}
+.mn-x{position:absolute;top:8px;right:8px;width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:22px;line-height:1;cursor:pointer}
 /* donate */
 .donate{margin:40px auto 60px}
 .dn{display:grid;grid-template-columns:1fr auto;gap:48px;align-items:center;padding:44px;border-radius:36px;background:linear-gradient(135deg,rgba(252,76,2,.16),rgba(23,23,23,.85) 55%);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}

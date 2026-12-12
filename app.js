@@ -21,6 +21,22 @@ const st = {
 const T = () => STR[st.lang];
 
 startBackground($("bg"));
+/* phones: the Strava app has no export, so point people to a browser or a computer */
+const isPhone = matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 820;
+if (isPhone && !sessionStorage.getItem("yr-mobnote")) {
+  $("mobnote").hidden = false;
+  $("mnx").onclick = () => { $("mobnote").hidden = true; sessionStorage.setItem("yr-mobnote", "1"); };
+  const copy = async (text, btn) => {
+    try { await navigator.clipboard.writeText(text); } catch { prompt("", text); return; }
+    const old = btn.textContent; btn.textContent = T().mobCopied; setTimeout(() => (btn.textContent = T()[btn.dataset.t] || old), 2200);
+  };
+  $("mncopy").onclick = e => copy("https://www.strava.com/account", e.currentTarget);
+  $("mnsend").onclick = e => {
+    const url = location.href.split("#")[0];
+    if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {});
+    else copy(url, e.currentTarget);
+  };
+}
 if (DONATE?.qr) {
   $("dnqr").src = $("dnsave").href = DONATE.qr;
 } else $("donate").hidden = true;

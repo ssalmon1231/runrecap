@@ -8,6 +8,12 @@
 <meta property="og:title" content="YearRecap · Tổng kết năm thể thao miễn phí">
 <meta property="og:description" content="Story có hiệu ứng và video tổng kết năm từ file export Strava. Miễn phí, dữ liệu không rời khỏi máy bạn.">
 <meta property="og:type" content="website">
+<!-- After deploying, change these two to the full address, e.g. https://yearrecap.pages.dev/img/og.jpg -->
+<meta property="og:image" content="img/og.jpg">
+<meta name="twitter:image" content="img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E0E0E">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts.css">
@@ -36,6 +42,13 @@
 <button class="btn ghost" id="sample" type="button" data-t="sample"></button>
 </div>
 <p class="hint" data-t="dropHint"></p>
+<div class="mobnote" id="mobnote" hidden role="note">
+<button class="mn-x" id="mnx" aria-label="Close">×</button>
+<svg class="mn-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10H4zm-2 12h20v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg>
+<b data-t="mobTitle"></b>
+<p data-t="mobText"></p>
+<div class="mn-btns"><button class="btn ghost" id="mncopy" data-t="mobCopy"></button><button class="btn ghost" id="mnsend" data-t="mobSend"></button></div>
+</div>
 <a class="guidelink" href="#guide" data-t="guideLink"></a>
 <p class="status" id="hstatus" role="status" aria-live="polite"></p>
 <div class="showcase">

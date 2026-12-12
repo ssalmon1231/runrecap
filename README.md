@@ -32,7 +32,7 @@ Mở http://localhost:8765. Tạo export giả để test: `node tools/make_fake
 
 ## Đăng lên mạng
 
-Đây là web tĩnh, không cần build. Kéo cả thư mục lên Vercel, Netlify, Cloudflare Pages hoặc GitHub Pages là chạy. Đổi tên web và đường dẫn in trên ảnh trong `config.js`.
+Đây là web tĩnh, không cần build. Kéo cả thư mục lên Vercel, Netlify, Cloudflare Pages hoặc GitHub Pages là chạy. Đổi tên web và đường dẫn in trên ảnh trong `config.js`. Sau khi có địa chỉ web, sửa `og:image` và `twitter:image` trong `index.html` thành đường dẫn đầy đủ (ví dụ `https://yearrecap.pages.dev/img/og.jpg`) để ảnh xem trước hiện khi chia sẻ link lên Facebook, Zalo, Messenger. Ảnh QR ủng hộ nằm ở `img/donate.png`, bật/tắt trong `config.js`.
 
 ## Giấy phép
 
