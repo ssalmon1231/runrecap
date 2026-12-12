@@ -8,14 +8,16 @@
 <meta property="og:title" content="YearRecap · Tổng kết năm thể thao miễn phí">
 <meta property="og:description" content="Story có hiệu ứng và video tổng kết năm từ file export Strava. Miễn phí, dữ liệu không rời khỏi máy bạn.">
 <meta property="og:type" content="website">
-<!-- After deploying, change these two to the full address, e.g. https://yearrecap.pages.dev/img/og.jpg -->
-<meta property="og:image" content="img/og.jpg">
-<meta name="twitter:image" content="img/og.jpg">
+<meta property="og:url" content="https://yearrecap-strava.vercel.app/">
+<link rel="canonical" href="https://yearrecap-strava.vercel.app/">
+<meta property="og:image" content="https://yearrecap-strava.vercel.app/img/og.jpg">
+<meta name="twitter:image" content="https://yearrecap-strava.vercel.app/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E0E0E">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="cards.css">
 <link rel="stylesheet" href="style.css">
@@ -67,7 +69,7 @@
 <span class="dh" data-t="dropTitle"></span>
 <span class="dp" data-t="dropText"></span>
 <span class="btn primary" data-t="dropBtn"></span>
-<input id="file" type="file" accept=".zip,.csv,application/zip,text/csv">
+<input id="file" type="file" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv">
 <span class="status" id="status" role="status" aria-live="polite"></span>
 </label>
 <p style="text-align:center"><a class="guidelink" href="#guide" data-t="guideLink"></a></p>
@@ -94,6 +96,9 @@
 <label class="grp"><span class="lab" data-t="units"></span><select id="unit"><option value="0" data-t="km"></option><option value="1" data-t="mi"></option></select></label>
 </div>
 <label class="grp"><span class="lab" data-t="name"></span><input id="nm" type="text" maxlength="24" autocomplete="given-name"></label>
+<div class="grp"><span class="lab" data-t="photo"></span>
+<div class="phrow"><img id="phprev" alt="" hidden><label class="btn ghost" for="ph" id="phbtn"></label><input id="ph" type="file" accept="image/*" hidden><button class="link" id="phdel" type="button" hidden data-t="photoDel"></button></div>
+<small class="phhint" data-t="photoHint"></small></div>
 <div class="actions">
 <button class="btn primary wide" id="mkvideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="video"></span></button>
 <label class="toggle"><input type="checkbox" id="music"><span></span><em data-t="music"></em></label>
@@ -116,10 +121,26 @@
 <p data-t="donateText"></p>
 <p class="dn-hint" data-t="donateHint"></p>
 </div>
-<figure class="dn-qr"><img id="dnqr" alt="VietQR" width="594" height="701"><a class="btn ghost" id="dnsave" download="donate-qr.png" data-t="donateSave"></a></figure>
+<figure class="dn-qr"><img id="dnqr" alt="VietQR" width="594" height="701" loading="lazy" decoding="async"><a class="btn ghost" id="dnsave" download="donate-qr.png" data-t="donateSave"></a></figure>
 </div>
 </section>
 <footer class="foot wrap"><span class="appname">YearRecap</span><span data-t="disclaimer"></span><a href="privacy.html">Privacy</a></footer>
+<div class="modal" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="dnt">
+<div class="sheet">
+<button class="mn-x" id="dclose" aria-label="Close">×</button>
+<div class="okc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg></div>
+<h3 id="dnt" data-t="doneTitle"></h3>
+<p class="dsub" data-t="doneText"></p>
+<p class="dtag"><span>#YearRecap</span><span>#TongKetNam2026</span><span>#chaybo</span></p>
+<div class="dbtns">
+<button class="btn primary" id="dshare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span data-t="doneShare"></span></button>
+<button class="btn ghost" id="dimgs" data-t="doneImgs"></button>
+<button class="btn ghost" id="dsite" data-t="doneSite"></button>
+<button class="btn ghost" id="ddonate" data-t="doneDonate"></button>
+</div>
+<button class="link dagain" id="dagain" data-t="doneAgain"></button>
+</div>
+</div>
 <div id="render" aria-hidden="true"></div>
 <div id="dropall" hidden><span data-t="dropTitle"></span></div>
 <script src="vendor/html-to-image.js"></script>

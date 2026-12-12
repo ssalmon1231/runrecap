@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yearrecap-strava.vercel.app/sitemap.xml

@@ -6,7 +6,7 @@ import { createStory } from "./story.js";
 import { startBackground } from "./bg.js";
 import { demoData } from "./demo.js";
 import { STR, CARD, fill } from "./i18n.js";
-import { APP_NAME, DONATE } from "./config.js";
+import { APP_NAME, DONATE, SITE_URL } from "./config.js";
 import { renderGuide } from "./guide.js";
 
 const $ = id => document.getElementById(id);
@@ -16,7 +16,7 @@ const st = {
   lang: saved("lang") || "vi",
   cardLang: saved("cardLang") || saved("lang") || "vi",
   theme: Math.max(0, THEMES.findIndex(t => t.id === saved("theme"))),
-  data: null, routes: new Map(), sport: "All", mi: false, name: "", year: 0, cards: [], s: null,
+  data: null, routes: new Map(), sport: "All", mi: false, name: "", year: 0, cards: [], s: null, photo: "",
 };
 const T = () => STR[st.lang];
 
@@ -45,7 +45,7 @@ document.querySelectorAll(".appname").forEach(e => (e.textContent = APP_NAME));
 /* ---------- helpers ---------- */
 const ro = new ResizeObserver(es => es.forEach(e => { const c = e.target.firstElementChild; if (c) c.style.transform = `scale(${e.target.clientWidth / 1080})`; }));
 function thumb(html) { const b = document.createElement("div"); b.className = "thumb"; b.innerHTML = html; ro.observe(b); return b; }
-const opts = (s, name, routes) => ({ u: units(st.mi, st.cardLang), lang: st.cardLang, name, year: s.year, routes, theme: THEMES[st.theme] });
+const opts = (s, name, routes) => ({ u: units(st.mi, st.cardLang), lang: st.cardLang, name, year: s.year, routes, theme: THEMES[st.theme], photo: st.photo });
 const buildCards = (s, name, routes) => { const o = opts(s, name, routes); return available(s).map(kind => ({ kind, html: renderCard(kind, s, o) })); };
 
 /* ---------- language ---------- */
@@ -57,6 +57,7 @@ function applyLang() {
   $("hh").innerHTML = t.heroTitle.map(x => `<span>${x}</span>`).join("");
   $("feats").innerHTML = t.feats.map(([h, p], i) => `<div class="tile"><span class="n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
   renderGuide($("guide"), t);
+  photoUI();
   if (st.data) { controls(); found(); }
 }
 document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
@@ -148,6 +149,27 @@ function controls() {
 }
 $("year").onchange = e => { st.year = +e.target.value; controls(); draw(); };
 $("unit").onchange = e => { st.mi = e.target.value === "1"; draw(true); };
+/* custom photo on the last card: shrunk in the browser, never uploaded or stored */
+async function loadPhoto(file) {
+  const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(file); });
+  const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+  return c.toDataURL("image/jpeg", .88);
+}
+function photoUI() {
+  const has = !!st.photo;
+  $("phprev").hidden = !has; if (has) $("phprev").src = st.photo;
+  $("phdel").hidden = !has;
+  $("phbtn").textContent = T()[has ? "photoChange" : "photoPick"];
+}
+$("ph").onchange = async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try { st.photo = await loadPhoto(f); } catch { $("rstatus").textContent = T().photoBad; return; }
+  photoUI(); await draw(true); player.go(st.cards.length - 1);
+};
+$("phdel").onclick = async () => { st.photo = ""; photoUI(); await draw(true); };
 let nmT; $("nm").oninput = e => { st.name = e.target.value.trim(); clearTimeout(nmT); nmT = setTimeout(() => draw(true), 300); };
 
 let drawId = 0;
@@ -193,16 +215,45 @@ $("saveall").onclick = async () => {
 };
 // On phones, offer the system share sheet (Instagram, TikTok, Zalo…) for the finished video.
 // It needs a fresh tap, so it is a button rather than an automatic call.
-function offerShare(out) {
-  const btn = $("share");
+function shareable(out) {
   const file = out && new File([out.blob], out.name, { type: out.blob.type });
-  const ok = file && matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] });
-  btn.hidden = !ok;
-  btn.onclick = ok ? () => navigator.share({ files: [file] }).catch(() => {}) : null;
+  return file && matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] }) ? file : null;
 }
+function offerShare(out) {
+  const file = shareable(out), btn = $("share");
+  btn.hidden = !file;
+  btn.onclick = file ? () => navigator.share({ files: [file] }).catch(() => {}) : null;
+}
+/* popup after a successful video download: next steps */
+function showDone(out) {
+  const m = $("done"), file = shareable(out);
+  $("dshare").hidden = !file;
+  $("dshare").onclick = file ? () => navigator.share({ files: [file] }).catch(() => {}) : null;
+  $("ddonate").hidden = !DONATE?.qr;
+  m.hidden = false; requestAnimationFrame(() => m.classList.add("in"));
+  player.pause(true);
+  $("dclose").focus();
+}
+function hideDone() {
+  const m = $("done"); if (m.hidden) return;
+  m.classList.remove("in"); setTimeout(() => (m.hidden = true), 250); player.pause(false);
+}
+$("dclose").onclick = hideDone;
+$("done").onclick = e => { if (e.target.id === "done") hideDone(); };
+addEventListener("keydown", e => { if (e.key === "Escape") hideDone(); });
+$("dimgs").onclick = () => { hideDone(); $("saveall").click(); };
+$("dsite").onclick = async e => {
+  const url = SITE_URL ? "https://" + SITE_URL + "/" : location.href.split("#")[0];
+  if (navigator.share && matchMedia("(pointer:coarse)").matches) return navigator.share({ title: document.title, url }).catch(() => {});
+  const btn = e.currentTarget;
+  try { await navigator.clipboard.writeText(url); btn.textContent = T().doneCopied; setTimeout(() => ($("dsite").textContent = T().doneSite), 1800); } catch { prompt("", url); }
+};
+$("ddonate").onclick = () => { hideDone(); $("donate").scrollIntoView({ behavior: "smooth" }); };
+$("dagain").onclick = () => { hideDone(); $("themes").scrollIntoView({ behavior: "smooth", block: "center" }); };
 let busy = false;
 async function video(cards, name) {
   if (busy) return;
+  let done = null;
   const t = T(), btns = [$("mkvideo"), $("vidone")], bar = $("vprog");
   busy = true; btns.forEach(b => (b.disabled = true)); $("share").hidden = true; bar.hidden = false; player.pause(true);
   const prog = p => { bar.firstElementChild.style.width = (p * 100).toFixed(1) + "%"; $("rstatus").textContent = fill(T().videoMaking, { p: Math.round(p * 100) }); };
@@ -211,11 +262,13 @@ async function video(cards, name) {
     const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, name, onProgress: prog });
     $("rstatus").textContent = t.videoDone;
     offerShare(out);
+    done = out;
   } catch (e) {
     console.error(e);
     $("rstatus").textContent = t.videoFail;
   } finally {
     busy = false; btns.forEach(b => (b.disabled = false)); setTimeout(() => (bar.hidden = true), 1500); player.pause(false);
+    if (done) setTimeout(() => showDone(done), 400);
   }
 }
 $("mkvideo").onclick = () => video(st.cards, fileBase());

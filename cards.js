@@ -1,7 +1,7 @@
 // Recap cards: 1080 x 1920 story frames rendered as HTML.
 // Elements carry data-a="n" (the step they appear on when the story plays or the video is made)
 // and numbers carry data-count so the story can count them up.
-import { APP_NAME } from "./config.js";
+import { APP_NAME, SITE_URL } from "./config.js";
 import { CARD, fill } from "./i18n.js";
 import { slotStyle } from "./themes.js";
 
@@ -53,7 +53,7 @@ function frame(kind, o, body) {
 ${SHAPES[kind]}
 <div class="yc-chip">${o.name ? esc(o.name) + " · " : ""}${o.year}</div>
 <div class="yc-body">${body}</div>
-<div class="yc-brand">${MARK}${esc(APP_NAME)}</div>
+<div class="yc-brand">${MARK}${esc(APP_NAME)}${SITE_URL ? `<span class="url">${esc(SITE_URL)}</span>` : ""}</div>
 </div>`;
 }
 const fit = (str, max, perChar) => Math.min(max, Math.floor(perChar / Math.max(1, String(str).length)));
@@ -212,7 +212,7 @@ ${map || `<div class="mega center" data-a="3"><b style="font-size:400px">${cnt(d
     const { c, u } = o, top = s.sports.slice(0, 4);
     const head = o.name ? fill(c.sumLead, { year: o.year, name: esc(o.name) }) : fill(c.sumLeadAnon, { year: o.year });
     return frame("summary", o, `
-<h2 class="title" data-a="1" style="font-size:${fit(head, 130, 1900)}px">${head}</h2>
+${o.photo ? `<div class="sum-head"><h2 class="title" data-a="1" style="font-size:${fit(head, 104, 2400)}px">${head}</h2><figure class="sum-ph" data-a="2"><img src="${o.photo}" alt=""></figure></div>` : `<h2 class="title" data-a="1" style="font-size:${fit(head, 130, 1900)}px">${head}</h2>`}
 <div class="sum">
 <div data-a="2"><p class="sh">${c.sumTop}</p><ol>${top.map((sp, i) => `<li><span>${i + 1}</span>${c.groups[sp.name] || esc(sp.label)}</li>`).join("")}</ol></div>
 <div data-a="3"><p class="sh">${c.sumNums}</p><ul>
