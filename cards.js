@@ -51,7 +51,6 @@ const MARK = `<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="
 function frame(kind, o, body) {
   return `<div class="yc yc-${kind}" lang="${o.lang}" data-loc="${o.u.loc}" style="${slotStyle(o.theme, SLOT[kind])}">
 ${SHAPES[kind]}
-<div class="yc-chip">${o.name ? esc(o.name) + " · " : ""}${o.year}</div>
 <div class="yc-body">${body}</div>
 <div class="yc-brand">${MARK}${esc(APP_NAME)}${SITE_URL ? `<span class="url">${esc(SITE_URL)}</span>` : ""}</div>
 </div>`;

@@ -2,12 +2,11 @@
 .yc{width:1080px;height:1920px;box-sizing:border-box;position:relative;overflow:hidden;background:var(--bg);color:var(--fg);font-family:"Be Vietnam Pro",system-ui,sans-serif;font-feature-settings:"tnum" 1}
 .yc *{box-sizing:border-box;margin:0}
 .yc-shapes{position:absolute;inset:0;width:100%;height:100%;z-index:0}
-.yc-chip{position:absolute;top:70px;left:80px;z-index:2;font-size:28px;font-weight:700;letter-spacing:.04em;padding:12px 26px;border-radius:999px;border:3px solid currentColor;opacity:.9}
 .yc-brand{position:absolute;bottom:64px;left:0;right:0;z-index:2;display:flex;justify-content:center;align-items:center;gap:12px;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:38px;text-transform:uppercase;letter-spacing:.03em;opacity:.9}
 .yc-brand .mark{width:34px;height:34px;fill:var(--ac)}
 .yc-brand .url{font:600 26px/1 "Be Vietnam Pro",sans-serif;text-transform:none;letter-spacing:.01em;opacity:.8;padding-left:16px;margin-left:4px;border-left:2px solid currentColor}
 .yc-body>*{flex-shrink:0}
-.yc-body{position:absolute;z-index:1;left:80px;right:80px;top:190px;bottom:160px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.yc-body{position:absolute;z-index:1;left:80px;right:80px;top:150px;bottom:160px;display:flex;flex-direction:column;justify-content:center;gap:28px}
 
 .yl{font-size:46px;line-height:1.3;font-weight:600}
 .yl b{color:var(--ac);font-weight:800}
@@ -95,7 +94,7 @@
 .stk span{font-size:34px;font-weight:700;line-height:1.2}
 
 /* summary */
-.yc-summary .yc-body{justify-content:flex-start;padding-top:40px}
+.yc-summary .yc-body{justify-content:center;top:100px;bottom:150px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}
 .sh{font-size:30px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--mu);margin-bottom:22px!important}
 .sum ol,.sum ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:18px}
@@ -110,13 +109,12 @@
 .spark{margin-top:40px}
 .sum-head{display:flex;align-items:center;gap:40px}
 .sum-head .title{flex:1;min-width:0}
-.sum-ph{flex:none;width:270px;margin:0 6px 0 0;padding:12px 12px 40px;background:var(--fg);border-radius:22px;transform:rotate(4deg);box-shadow:0 16px 40px rgba(0,0,0,.35)}
-.sum-ph img{display:block;width:100%;height:246px;object-fit:cover;border-radius:12px}
+.sum-ph{flex:none;width:300px;margin:0 6px 0 0;padding:14px 14px 46px;background:var(--fg);border-radius:22px;transform:rotate(4deg);box-shadow:0 16px 40px rgba(0,0,0,.35)}
+.sum-ph img{display:block;width:100%;height:280px;object-fit:cover;border-radius:12px}
 .yc-summary:has(.sum-ph) .sum{margin-top:24px}
 .yc-summary:has(.sum-ph) .tiles{margin-top:34px}
 .yc-summary:has(.sum-ph) .spark{margin-top:28px}
-.yc-summary:has(.sum-ph) .spark>div:not(.sl){height:140px}
-.yc-summary:has(.sum-ph) .yc-body{padding-top:10px}
+.yc-summary:has(.sum-ph) .spark>div:not(.sl){height:180px}
 .spark .sh{margin-bottom:16px!important}
 .spark>div:not(.sl){display:grid;grid-template-columns:repeat(12,1fr);gap:10px;height:230px;align-items:end}
 .spark i{display:block;border-radius:10px;background:var(--fg);opacity:.3}
@@ -153,6 +151,6 @@
 /* ----- layers used to build the video ----- */
 .yc.layer-bg [data-a]{visibility:hidden}
 .yc.layer-fg{background:transparent!important}
-.yc.layer-fg .yc-shapes,.yc.layer-fg .yc-chip,.yc.layer-fg .yc-brand{visibility:hidden}
+.yc.layer-fg .yc-shapes,.yc.layer-fg .yc-brand{visibility:hidden}
 .yc.layer-fg [data-a]{visibility:hidden}
 .yc.layer-fg.s1 [data-a="1"],.yc.layer-fg.s2 [data-a="2"],.yc.layer-fg.s3 [data-a="3"],.yc.layer-fg.s4 [data-a="4"]{visibility:visible}
