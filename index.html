@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YearRecap · Tổng kết năm thể thao miễn phí</title>
+<meta name="description" content="Biến file export Strava thành story có hiệu ứng và video tổng kết năm. Miễn phí, chạy ngay trong trình duyệt, không gửi dữ liệu đi đâu.">
+<meta property="og:title" content="YearRecap · Tổng kết năm thể thao miễn phí">
+<meta property="og:description" content="Story có hiệu ứng và video tổng kết năm từ file export Strava. Miễn phí, dữ liệu không rời khỏi máy bạn.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0E0E0E">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="cards.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<header class="nav">
+<a href="#" class="brand" id="home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="22" width="8" height="15" rx="2"/><rect x="16" y="12" width="8" height="25" rx="2"/><rect x="29" y="3" width="8" height="34" rx="2"/></svg><span class="appname">YearRecap</span></a>
+<nav>
+<a class="navlink" id="navguide" href="#guide" data-t="guideNav"></a>
+<span class="found" id="found" hidden></span>
+<button class="link" id="again" hidden data-t="again"></button>
+<div class="seg" role="radiogroup" aria-label="Language" id="uilang"><button data-lang="vi">VI</button><button data-lang="en">EN</button></div>
+</nav>
+</header>
+
+<main id="landing">
+<section class="hero">
+<p class="kicker"><span class="dot"></span><span data-t="tagline"></span></p>
+<h1 class="hh" id="hh"></h1>
+<p class="lead" data-t="heroText"></p>
+<div class="cta">
+<label for="file" class="btn primary" data-t="choose"></label>
+<button class="btn ghost" id="sample" type="button" data-t="sample"></button>
+</div>
+<p class="hint" data-t="dropHint"></p>
+<a class="guidelink" href="#guide" data-t="guideLink"></a>
+<p class="status" id="hstatus" role="status" aria-live="polite"></p>
+<div class="showcase">
+<div class="float f1" id="f1"></div><div class="float f2" id="f2"></div><div class="float f3" id="f3"></div><div class="float f4" id="f4"></div>
+<div class="phone"><div class="story" id="demo"></div></div>
+</div>
+</section>
+
+<section class="feats wrap"><div class="bento" id="feats"></div></section>
+
+<section class="guide wrap" id="guide"></section>
+
+<section class="dropsec wrap">
+<label class="drop" id="dropzone" for="file">
+<span class="ring" aria-hidden="true"></span>
+<span class="dh" data-t="dropTitle"></span>
+<span class="dp" data-t="dropText"></span>
+<span class="btn primary" data-t="dropBtn"></span>
+<input id="file" type="file" accept=".zip,.csv,application/zip,text/csv">
+<span class="status" id="status" role="status" aria-live="polite"></span>
+</label>
+<p style="text-align:center"><a class="guidelink" href="#guide" data-t="guideLink"></a></p>
+</section>
+</main>
+
+<main id="recap" hidden>
+<div class="studio">
+<section class="stage">
+<div class="player-wrap">
+<button class="arrow" id="prev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button>
+<div class="phone big"><div class="story" id="player"></div></div>
+<button class="arrow" id="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M8.6 18.6 10 20l8-8-8-8-1.4 1.4 6.6 6.6z"/></svg></button>
+</div>
+<div class="pnav"><button class="arrow" id="prev2" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15.4 5.4 14 4l-8 8 8 8 1.4-1.4L8.8 12z"/></svg></button><button class="arrow" id="pp" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button><button class="arrow" id="next2" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M8.6 18.6 10 20l8-8-8-8-1.4 1.4 6.6 6.6z"/></svg></button></div>
+<p class="tap" data-t="tapHint"></p>
+</section>
+<aside class="controls">
+<div class="grp"><span class="lab" data-t="theme"></span><div class="swatches" id="themes" role="radiogroup"></div></div>
+<div class="grp"><span class="lab" data-t="cardLang"></span><div class="seg" id="cardlang" role="radiogroup"><button data-v="vi">Tiếng Việt</button><button data-v="en">English</button></div></div>
+<div class="grp"><span class="lab" data-t="sport"></span><div class="chips" id="sports" role="radiogroup"></div></div>
+<div class="row">
+<label class="grp"><span class="lab" data-t="year"></span><select id="year"></select></label>
+<label class="grp"><span class="lab" data-t="units"></span><select id="unit"><option value="0" data-t="km"></option><option value="1" data-t="mi"></option></select></label>
+</div>
+<label class="grp"><span class="lab" data-t="name"></span><input id="nm" type="text" maxlength="24" autocomplete="given-name"></label>
+<div class="actions">
+<button class="btn primary wide" id="mkvideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="video"></span></button>
+<label class="toggle"><input type="checkbox" id="music" checked><span></span><em data-t="music"></em></label>
+<div class="row"><button class="btn ghost" id="saveone" data-t="saveOne"></button><button class="btn ghost" id="saveall" data-t="saveAll"></button></div>
+<button class="btn ghost wide" id="vidone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="videoOne"></span></button>
+<button class="btn primary wide" id="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span data-t="share"></span></button>
+<div class="vprog" id="vprog" hidden><i></i></div>
+<p class="status" id="rstatus" role="status" aria-live="polite"></p>
+</div>
+<div class="strip" id="strip"></div>
+</aside>
+</div>
+</main>
+
+<section class="donate wrap" id="donate">
+<div class="dn">
+<div class="dn-txt">
+<span class="kicker"><span class="heart" aria-hidden="true">♥</span><span data-t="donateKick"></span></span>
+<h2 data-t="donateTitle"></h2>
+<p data-t="donateText"></p>
+<p class="dn-hint" data-t="donateHint"></p>
+</div>
+<figure class="dn-qr"><img id="dnqr" alt="VietQR" width="594" height="701"><a class="btn ghost" id="dnsave" download="donate-qr.png" data-t="donateSave"></a></figure>
+</div>
+</section>
+<footer class="foot wrap"><span class="appname">YearRecap</span><span data-t="disclaimer"></span><a href="privacy.html">Privacy</a></footer>
+<div id="render" aria-hidden="true"></div>
+<div id="dropall" hidden><span data-t="dropTitle"></span></div>
+<script src="vendor/html-to-image.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

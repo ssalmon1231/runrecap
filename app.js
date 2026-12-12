@@ -1,0 +1,218 @@
+import { readExport, readRoutes } from "./parse.js";
+import { yearStats, years } from "./stats.js";
+import { renderCard, available, units, cardName } from "./cards.js";
+import { THEMES, solid } from "./themes.js";
+import { createStory } from "./story.js";
+import { startBackground } from "./bg.js";
+import { demoData } from "./demo.js";
+import { STR, CARD, fill } from "./i18n.js";
+import { APP_NAME, DONATE } from "./config.js";
+import { renderGuide } from "./guide.js";
+
+const $ = id => document.getElementById(id);
+const saved = k => localStorage.getItem("yr-" + k);
+const save = (k, v) => localStorage.setItem("yr-" + k, v);
+const st = {
+  lang: saved("lang") || "vi",
+  cardLang: saved("cardLang") || saved("lang") || "vi",
+  theme: Math.max(0, THEMES.findIndex(t => t.id === saved("theme"))),
+  data: null, routes: new Map(), sport: "All", mi: false, name: "", year: 0, cards: [], s: null,
+};
+const T = () => STR[st.lang];
+
+startBackground($("bg"));
+if (DONATE?.qr) {
+  $("dnqr").src = $("dnsave").href = DONATE.qr;
+} else $("donate").hidden = true;
+document.querySelectorAll(".appname").forEach(e => (e.textContent = APP_NAME));
+
+/* ---------- helpers ---------- */
+const ro = new ResizeObserver(es => es.forEach(e => { const c = e.target.firstElementChild; if (c) c.style.transform = `scale(${e.target.clientWidth / 1080})`; }));
+function thumb(html) { const b = document.createElement("div"); b.className = "thumb"; b.innerHTML = html; ro.observe(b); return b; }
+const opts = (s, name, routes) => ({ u: units(st.mi, st.cardLang), lang: st.cardLang, name, year: s.year, routes, theme: THEMES[st.theme] });
+const buildCards = (s, name, routes) => { const o = opts(s, name, routes); return available(s).map(kind => ({ kind, html: renderCard(kind, s, o) })); };
+
+/* ---------- language ---------- */
+function applyLang() {
+  const t = T();
+  document.documentElement.lang = st.lang;
+  document.querySelectorAll("[data-t]").forEach(el => (el.textContent = t[el.dataset.t]));
+  document.querySelectorAll("#uilang button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.lang === st.lang)));
+  $("hh").innerHTML = t.heroTitle.map(x => `<span>${x}</span>`).join("");
+  $("feats").innerHTML = t.feats.map(([h, p], i) => `<div class="tile"><span class="n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
+  renderGuide($("guide"), t);
+  if (st.data) { controls(); found(); }
+}
+document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
+  st.lang = b.dataset.lang; save("lang", st.lang);
+  if (!saved("cardLang")) st.cardLang = st.lang;
+  applyLang(); landingDemo(); if (st.data) draw(true);
+}));
+
+/* ---------- landing demo ---------- */
+const demo = demoData();
+const demoStory = createStory($("demo"), { duration: 4200, loop: true });
+function landingDemo() {
+  const s = yearStats(demo.activities, new Date().getFullYear());
+  demoStory.set(buildCards(s, demo.firstName, demo.routes));
+  const u = units(false, st.cardLang), c = CARD[st.cardLang];
+  const fl = [[`${u.d(s.dist)} km`, c.distLead], [c.persona[s.persona][0], c.rhythmLead.replace(/ a$/, "")], [`${u.n(s.fun.pho)}`, c.fPhoEst], [`${s.streak} ${c.days}`, c.streak]];
+  fl.forEach(([b, sp], i) => ($("f" + (i + 1)).innerHTML = `<b>${b}</b><span>${sp}</span>`));
+}
+
+/* ---------- loading ---------- */
+const status = txt => { $("status").textContent = txt; $("hstatus").textContent = txt; };
+async function open(file) {
+  if (!file) return;
+  const t = T();
+  status(fill(t.reading, { name: file.name }));
+  try {
+    const data = await readExport(file, (done, total) => status(fill(T().readingFiles, { done, total })));
+    if (!data.activities.length) throw new Error("NO_ACTS");
+    status("");
+    showStudio(data);
+  } catch (e) {
+    console.error(e);
+    status(e?.message === "NOT_ZIP" ? t.errNotZip : e?.message === "NO_ACTS" ? t.errNoActs : t.errGeneric);
+  }
+}
+$("sample").onclick = () => showStudio(demoData());
+$("file").addEventListener("change", e => open(e.target.files[0]));
+
+const player = createStory($("player"), { duration: 6000, onChange: i => {
+  const strip = $("strip");
+  strip.querySelectorAll("button").forEach((b, j) => b.classList.toggle("on", j === i));
+  // keep the current thumbnail visible when the strip scrolls sideways (phones)
+  const b = strip.children[i];
+  if (b && strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: strip.scrollLeft + b.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - b.clientWidth) / 2, behavior: "smooth" });
+} });
+
+$("prev").onclick = $("prev2").onclick = () => player.prev();
+$("next").onclick = $("next2").onclick = () => player.next();
+const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>', PAUSE = '<svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>';
+$("pp").onclick = () => { player.toggle(); $("pp").innerHTML = player.paused ? PLAY : PAUSE; };
+
+function showStudio(data) {
+  st.data = data; st.routes = data.routes || new Map(); st.name = data.firstName || "";
+  const ys = years(data.activities), now = new Date().getFullYear();
+  st.year = ys.includes(now) ? now : ys[0]; st.sport = "All";
+  $("nm").value = st.name;
+  $("landing").hidden = true; $("recap").hidden = false; $("again").hidden = false; $("navguide").hidden = true;
+  scrollTo(0, 0);
+  controls(); found();
+  draw();
+}
+function found() { $("found").hidden = false; $("found").textContent = fill(T().found, { n: st.data.activities.length.toLocaleString(st.lang === "vi" ? "vi-VN" : "en-US") }); }
+
+/* ---------- controls ---------- */
+function radio(el, items, cur, pick, label) {
+  el.replaceChildren(...items.map(v => {
+    const b = document.createElement("button");
+    b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(v === cur));
+    label(b, v);
+    b.onclick = () => { pick(v); [...el.children].forEach(c => c.setAttribute("aria-checked", String(c === b))); };
+    return b;
+  }));
+}
+function controls() {
+  const t = T();
+  const ys = years(st.data.activities);
+  $("year").innerHTML = ys.map(y => `<option${y === st.year ? " selected" : ""}>${y}</option>`).join("");
+  radio($("themes"), THEMES.map((_, i) => i), st.theme, v => { st.theme = v; save("theme", THEMES[v].id); draw(true); }, (b, v) => {
+    const th = THEMES[v];
+    b.innerHTML = `<span class="sw">${["a", "b", "c", "d"].map(k => `<i style="background:${solid(th, k)}"></i>`).join("")}</span>${th[st.lang] || th.en}`;
+  });
+  document.querySelectorAll("#cardlang button").forEach(b => {
+    b.setAttribute("aria-checked", String(b.dataset.v === st.cardLang));
+    b.onclick = () => { st.cardLang = b.dataset.v; save("cardLang", st.cardLang); document.querySelectorAll("#cardlang button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(true); };
+  });
+  const groups = ["All", ...new Set(st.data.activities.filter(a => a.date.getFullYear() === st.year).map(a => a.group))];
+  if (!groups.includes(st.sport)) st.sport = "All";
+  radio($("sports"), groups, st.sport, v => { st.sport = v; draw(); }, (b, v) => (b.textContent = v === "All" ? t.sportsAll : CARD[st.lang].groups[v]));
+}
+$("year").onchange = e => { st.year = +e.target.value; controls(); draw(); };
+$("unit").onchange = e => { st.mi = e.target.value === "1"; draw(true); };
+let nmT; $("nm").oninput = e => { st.name = e.target.value.trim(); clearTimeout(nmT); nmT = setTimeout(() => draw(true), 300); };
+
+let drawId = 0;
+async function draw(keep = false) {
+  const id = ++drawId;
+  const s = yearStats(st.data.activities, st.year, st.sport);
+  if (s.best && !st.routes.has(s.best.id) && st.data.zip) {
+    $("rstatus").textContent = T().routes;
+    const got = await readRoutes(st.data, [s.best]);
+    got.forEach((v, k) => st.routes.set(k, v));
+    $("rstatus").textContent = "";
+    if (id !== drawId) return;
+  }
+  st.s = s;
+  st.cards = buildCards(s, st.name, st.routes);
+  const has = st.cards.length > 0;
+  ["mkvideo", "vidone", "saveone", "saveall"].forEach(k => ($(k).disabled = !has));
+  if (!has) { $("rstatus").textContent = fill(T().noActsYear, { year: st.year }); $("strip").replaceChildren(); return; }
+  player.set(st.cards, keep);
+  $("strip").replaceChildren(...st.cards.map((c, i) => {
+    const b = document.createElement("button"); b.title = cardName(c.kind, st.lang);
+    b.append(thumb(c.html)); b.onclick = () => player.go(i);
+    b.classList.toggle("on", i === player.index);
+    return b;
+  }));
+}
+
+/* ---------- export ---------- */
+const fileBase = () => `${APP_NAME.toLowerCase()}-${st.year}`;
+async function png(html) {
+  const host = $("render"); host.innerHTML = html;
+  await document.fonts.ready;
+  const blob = await htmlToImage.toBlob(host.firstElementChild, { width: 1080, height: 1920, pixelRatio: 1 });
+  host.innerHTML = "";
+  return blob;
+}
+function dl(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+$("saveone").onclick = async () => { const i = player.index, c = st.cards[i]; dl(await png(c.html), `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}.png`); };
+$("saveall").onclick = async () => {
+  $("saveall").disabled = true;
+  for (const [i, c] of st.cards.entries()) { dl(await png(c.html), `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}.png`); await new Promise(r => setTimeout(r, 350)); }
+  $("saveall").disabled = false;
+};
+// On phones, offer the system share sheet (Instagram, TikTok, Zalo…) for the finished video.
+// It needs a fresh tap, so it is a button rather than an automatic call.
+function offerShare(out) {
+  const btn = $("share");
+  const file = out && new File([out.blob], out.name, { type: out.blob.type });
+  const ok = file && matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] });
+  btn.hidden = !ok;
+  btn.onclick = ok ? () => navigator.share({ files: [file] }).catch(() => {}) : null;
+}
+let busy = false;
+async function video(cards, name) {
+  if (busy) return;
+  const t = T(), btns = [$("mkvideo"), $("vidone")], bar = $("vprog");
+  busy = true; btns.forEach(b => (b.disabled = true)); $("share").hidden = true; bar.hidden = false; player.pause(true);
+  const prog = p => { bar.firstElementChild.style.width = (p * 100).toFixed(1) + "%"; $("rstatus").textContent = fill(T().videoMaking, { p: Math.round(p * 100) }); };
+  try {
+    const { makeVideo } = await import("./video.js");
+    const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, name, onProgress: prog });
+    $("rstatus").textContent = t.videoDone;
+    offerShare(out);
+  } catch (e) {
+    console.error(e);
+    $("rstatus").textContent = t.videoFail;
+  } finally {
+    busy = false; btns.forEach(b => (b.disabled = false)); setTimeout(() => (bar.hidden = true), 1500); player.pause(false);
+  }
+}
+$("mkvideo").onclick = () => video(st.cards, fileBase());
+$("vidone").onclick = () => { const i = player.index, c = st.cards[i]; video([c], `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}`); };
+
+/* ---------- navigation, drag and drop ---------- */
+const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; status(""); $("file").value = ""; };
+$("again").onclick = back; $("home").onclick = back;
+let depth = 0;
+const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");
+addEventListener("dragenter", e => { if (!hasFile(e)) return; e.preventDefault(); if (++depth === 1) $("dropall").hidden = false; });
+addEventListener("dragover", e => { if (hasFile(e)) e.preventDefault(); });
+addEventListener("dragleave", e => { if (!hasFile(e)) return; if (--depth <= 0) { depth = 0; $("dropall").hidden = true; } });
+addEventListener("drop", e => { if (!hasFile(e)) return; e.preventDefault(); depth = 0; $("dropall").hidden = true; const f = e.dataTransfer.files[0]; if (st.data) back(); open(f); });
+
+document.fonts.ready.then(() => { applyLang(); landingDemo(); });

@@ -1,0 +1,245 @@
+// Recap cards: 1080 x 1920 story frames rendered as HTML.
+// Elements carry data-a="n" (the step they appear on when the story plays or the video is made)
+// and numbers carry data-count so the story can count them up.
+import { APP_NAME } from "./config.js";
+import { CARD, fill } from "./i18n.js";
+import { slotStyle } from "./themes.js";
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+export function units(mi, lang) {
+  const k = mi ? 1609.344 : 1000, loc = lang === "vi" ? "vi-VN" : "en-US";
+  const n = (v, dp = 0) => v.toLocaleString(loc, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  const dpFor = v => v >= 100 ? 0 : v >= 1 ? 1 : 2;
+  return {
+    loc, n, k, dpFor, short: mi ? "mi" : "km", mi,
+    dv: m => m / k,
+    d: (m, dp) => { const v = m / k; return n(v, dp ?? (v >= 100 ? 0 : 1)); },
+    e: m => mi ? n(m * 3.28084) : n(m),
+    eu: mi ? "ft" : "m",
+    h: s => { const h = s / 3600; return n(h, h >= 100 ? 0 : 1); },
+    hm: s => `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")}`,
+    x: v => n(v, dpFor(v)),
+  };
+}
+
+// A number that counts up when the story plays.
+const cnt = (v, dp, u, str) => `<span data-count="${v}" data-dp="${dp}">${str ?? u.n(v, dp)}</span>`;
+
+export const CARD_KINDS = ["intro", "distance", "time", "sports", "months", "days", "best", "rhythm", "fun", "summary"];
+const SLOT = { intro: "a", distance: "b", time: "c", sports: "d", months: "a", days: "b", best: "c", rhythm: "d", fun: "a", summary: "b" };
+
+/* ---------- decorative shapes (original artwork) ---------- */
+const svg = inner => `<svg class="yc-shapes" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
+const SH = `style="fill:var(--sh)"`, SHS = w => `style="fill:none;stroke:var(--sh);stroke-width:${w}"`;
+const blob = (cx, cy, r, i) => { let d = ""; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2, rr = r * (1 + .1 * Math.sin(a * 3 + i) + .05 * Math.cos(a * 5)); d += (k ? "L" : "M") + (cx + Math.cos(a) * rr).toFixed(0) + " " + (cy + Math.sin(a) * rr).toFixed(0); } return d + "Z"; };
+const SHAPES = {
+  intro: svg(`<g class="spin" style="transform-origin:880px 1580px">${Array.from({ length: 6 }, (_, i) => `<circle cx="880" cy="1580" r="${150 + i * 120}" ${SHS(54)} stroke-dasharray="${i % 2 ? "60 40" : "none"}" opacity="${(1 - i * .13).toFixed(2)}"/>`).join("")}</g><circle class="pulse" cx="140" cy="1560" r="70" ${SH}/>`),
+  distance: svg(`<g class="drift">${Array.from({ length: 7 }, (_, i) => `<path d="M-100 ${520 + i * 210} L180 ${400 + i * 210} L460 ${520 + i * 210} L740 ${400 + i * 210} L1020 ${520 + i * 210} L1300 ${400 + i * 210}" ${SHS(34)} opacity="${(.9 - i * .1).toFixed(2)}"/>`).join("")}</g>`),
+  time: svg(`<g class="spin" style="transform-origin:540px 960px">${Array.from({ length: 12 }, (_, i) => `<rect x="520" y="60" width="40" height="${i % 3 ? 120 : 220}" rx="20" ${SH} transform="rotate(${i * 30} 540 960)"/>`).join("")}</g><circle cx="540" cy="960" r="780" ${SHS(40)}/>`),
+  sports: svg(`<g class="drift">${Array.from({ length: 5 }, (_, i) => `<rect x="${560 + i * 70}" y="${-200 + i * 240}" width="900" height="200" rx="100" ${SH} opacity="${(1 - i * .15).toFixed(2)}" transform="rotate(-24 ${560 + i * 70} ${-200 + i * 240})"/>`).join("")}</g>`),
+  months: svg(`<g class="drift">${Array.from({ length: 6 }, (_, i) => `<path d="M-50 ${1350 + i * 110} C 200 ${1230 + i * 110}, 400 ${1470 + i * 110}, 600 ${1350 + i * 110} S 1000 ${1230 + i * 110}, 1150 ${1350 + i * 110}" ${SHS(40)} opacity="${(1 - i * .14).toFixed(2)}"/>`).join("")}</g>`),
+  days: svg(`<g class="drift">${Array.from({ length: 7 }, (_, r) => Array.from({ length: 7 }, (_, c) => `<circle cx="${720 + c * 56}" cy="${60 + r * 56}" r="${(c + r) % 3 ? 13 : 21}" ${SH}/>`).join("")).join("")}</g>`),
+  best: svg(`<g class="spin slow" style="transform-origin:880px 380px">${Array.from({ length: 7 }, (_, i) => `<path d="${blob(880, 380, 120 + i * 95, i)}" ${SHS(12)} opacity="${(1 - i * .1).toFixed(2)}"/>`).join("")}</g>`),
+  rhythm: svg(`<circle class="pulse" cx="900" cy="300" r="240" ${SH}/><g class="spin" style="transform-origin:900px 300px">${Array.from({ length: 16 }, (_, i) => `<rect x="890" y="-30" width="20" height="60" rx="10" ${SH} transform="rotate(${i * 22.5} 900 300)"/>`).join("")}</g>`),
+  fun: svg(`<g class="drift">${[[160, 260, 90], [960, 520, 60], [900, 1560, 110], [170, 1700, 70], [600, 120, 40]].map(([x, y, r]) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" ${SH}/>`).join("")}</g>`),
+  summary: svg(`<circle class="pulse" cx="540" cy="2100" r="880" ${SH}/>`),
+};
+
+const MARK = `<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="22" width="8" height="15" rx="2"/><rect x="16" y="12" width="8" height="25" rx="2"/><rect x="29" y="3" width="8" height="34" rx="2"/></svg>`;
+
+function frame(kind, o, body) {
+  return `<div class="yc yc-${kind}" lang="${o.lang}" data-loc="${o.u.loc}" style="${slotStyle(o.theme, SLOT[kind])}">
+${SHAPES[kind]}
+<div class="yc-chip">${o.name ? esc(o.name) + " · " : ""}${o.year}</div>
+<div class="yc-body">${body}</div>
+<div class="yc-brand">${MARK}${esc(APP_NAME)}</div>
+</div>`;
+}
+const fit = (str, max, perChar) => Math.min(max, Math.floor(perChar / Math.max(1, String(str).length)));
+
+const CARDS = {
+  intro(s, o) {
+    const c = o.c, y = String(o.year);
+    return frame("intro", o, `
+<p class="yl xl" data-a="1">${o.name ? fill(c.hello, { name: esc(o.name) }) : c.helloAnon}</p>
+<div class="intro-y" data-a="2"><span>${y.slice(0, 2)}</span><span>${y.slice(2)}</span></div>
+<p class="yl" data-a="3">${c.introLine}</p>`);
+  },
+
+  distance(s, o) {
+    const { c, u } = o, v = u.dv(s.dist), dp = v >= 100 ? 0 : 1, str = u.n(v, dp), f = s.fun;
+    const sub = f.hnhcm >= 1 ? fill(c.distSub, { x: `<b>${u.x(f.hnhcm)}</b>` }) : f.hnhcm >= 0.1 ? fill(c.distSubPart, { x: `<b>${u.n(f.hnhcm * 100)}</b>` }) : fill(c.distSubEarth, { x: `<b>${u.n(f.earth * 100, 1)}</b>` });
+    return frame("distance", o, `
+<p class="yl xl" data-a="1">${c.distLead}</p>
+<div class="mega" data-a="2"><b style="font-size:${fit(str, 460, 1800)}px">${cnt(v, dp, u, str)}</b><em>${u.short}</em></div>
+<p class="yl" data-a="3">${sub}</p>
+${s.elev > 0 ? `<p class="pill" data-a="4">${fill(c.climbed, { e: `<b>${u.e(s.elev)} ${u.eu}</b>` })}</p>` : ""}`);
+  },
+
+  time(s, o) {
+    const { c, u } = o, hv = s.moving / 3600, dp = hv >= 100 ? 0 : 1, str = u.n(hv, dp);
+    return frame("time", o, `
+<p class="yl xl" data-a="1">${c.timeLead}</p>
+<div class="mega" data-a="2"><b style="font-size:${fit(str, 460, 1800)}px">${cnt(hv, dp, u, str)}</b></div>
+<p class="yl xl tight" data-a="2">${c.timeUnit}</p>
+<p class="yl" data-a="3">${fill(c.timeSub, { d: `<b>${u.n(s.moving / 86400, 1)}</b>` })}</p>
+<div class="duo" data-a="4">
+<div><b>${cnt(s.count, 0, u)}</b><span>${c.acts}</span></div>
+<div><b>${cnt(s.activeDays, 0, u)}</b><span>${c.activeDays}</span></div>
+</div>`);
+  },
+
+  sports(s, o) {
+    const { c, u } = o, list = s.sports.slice(0, 5), tot = s.moving || 1, top = list[0];
+    const name = c.groups[top.name] || esc(top.label);
+    return frame("sports", o, `
+<p class="yl xl" data-a="1">${c.sportLead}</p>
+<h2 class="giant" data-a="2" style="font-size:${fit(name, 220, 1400)}px">${name}</h2>
+<ol class="rank">${list.map((sp, i) => `<li data-a="${i ? 4 : 3}">
+<span class="rk">${i + 1}</span>
+<span class="rn">${c.groups[sp.name] || esc(sp.label)}<small>${u.n(sp.count)} ${c.acts}${sp.dist > 100 ? ` · ${u.d(sp.dist)} ${u.short}` : ""}</small></span>
+<span class="rv"><b>${u.h(sp.moving)}</b> ${c.hours}</span>
+<i class="bar"><i class="grow" style="width:${Math.max(3, sp.moving / tot * 100).toFixed(1)}%"></i></i>
+</li>`).join("")}</ol>`);
+  },
+
+  months(s, o) {
+    const { c, u } = o, b = s.bestMonth, max = Math.max(...s.months.map(m => m.moving), 1), mname = c.months[b.m];
+    return frame("months", o, `
+<p class="yl xl" data-a="1">${c.monthLead}</p>
+<h2 class="giant" data-a="2" style="font-size:${fit(mname, 230, 1500)}px">${mname}</h2>
+<p class="yl" data-a="2">${fill(c.monthSub, { h: `<b>${u.h(b.moving)}</b>`, n: `<b>${b.count}</b>` })}</p>
+<div class="cols" data-a="3">${s.months.map((m, i) => `<div class="${i === b.m ? "on" : ""}"><i class="growy" style="height:${Math.max(m.moving ? 4 : 1.5, m.moving / max * 100).toFixed(1)}%;animation-delay:${(i * .05).toFixed(2)}s"></i><span>${c.monthsShort[i]}</span></div>`).join("")}</div>`);
+  },
+
+  days(s, o) {
+    const { c, u } = o, pad = n => String(n).padStart(2, "0");
+    const st = s.streakStart?.getTime(), en = s.streakEnd?.getTime();
+    const lvl = sec => !sec ? 0 : sec < 1800 ? 1 : sec < 3600 ? 2 : 3;
+    const rows = c.monthsShort.map((mn, m) => {
+      const len = new Date(o.year, m + 1, 0).getDate();
+      let dots = "";
+      for (let d = 1; d <= 31; d++) {
+        if (d > len) { dots += `<i class="x"></i>`; continue; }
+        const tm = new Date(o.year, m, d).getTime(), L = lvl(s.perDay.get(`${o.year}-${pad(m + 1)}-${pad(d)}`));
+        dots += `<i class="l${L}${s.streak > 1 && tm >= st && tm <= en ? " st" : ""}"></i>`;
+      }
+      return `<div class="dr"><span>${mn}</span><div>${dots}</div></div>`;
+    }).join("");
+    return frame("days", o, `
+<p class="yl xl" data-a="1">${c.daysLead}</p>
+<div class="mega" data-a="2"><b style="font-size:340px">${cnt(s.activeDays, 0, u)}</b><em>${c.daysUnit}</em></div>
+<div class="dots" data-a="3">${rows}</div>
+<div class="trio" data-a="4">
+<div><b>${s.streak}</b><span>${c.streak}</span></div>
+<div><b>${s.rest}</b><span>${c.rest}</span></div>
+<div><b>${Math.round(s.consistency * 100)}%</b><span>${c.weeks}</span></div>
+</div>`);
+  },
+
+  best(s, o) {
+    const { c, u } = o, a = s.best, pts = o.routes?.get(a.id);
+    let map = "";
+    if (pts && pts.length > 1) {
+      const k = Math.cos(pts[0][0] * Math.PI / 180), W = 920, H = 760;
+      const xs = pts.map(p => p[1] * k), ys = pts.map(p => -p[0]);
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys);
+      const sc = Math.min((W - 80) / (x2 - x1 || 1e-9), (H - 80) / (y2 - y1 || 1e-9));
+      const ox = (W - (x2 - x1) * sc) / 2, oy = (H - (y2 - y1) * sc) / 2;
+      const P = pts.map((p, i) => [ox + (xs[i] - x1) * sc, oy + (ys[i] - y1) * sc]);
+      const d = "M" + P.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join(" L");
+      let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
+      map = `<div class="route" data-a="3"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" style="fill:none;stroke:var(--fg);stroke-opacity:.12;stroke-width:34;stroke-linecap:round;stroke-linejoin:round"/><path class="draw" d="${d}" style="fill:none;stroke:var(--ac);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;--len:${Math.ceil(len)}"/><circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="18" style="fill:var(--fg)"/><circle cx="${P[P.length - 1][0].toFixed(1)}" cy="${P[P.length - 1][1].toFixed(1)}" r="18" style="fill:var(--ac);stroke:var(--fg);stroke-width:7"/></svg></div>`;
+    }
+    const ride = a.group === "Ride", pace = a.dist > 0 ? a.moving / (a.dist / u.k) : 0;
+    const paceStr = ride ? u.n(a.dist / u.k / (a.moving / 3600 || 1), 1) : `${Math.floor(pace / 60)}:${String(Math.round(pace % 60)).padStart(2, "0")}`;
+    const nm = a.name || c.groups[a.group], dv = u.dv(a.dist);
+    return frame("best", o, `
+<p class="yl xl" data-a="1">${c.bestLead}</p>
+<h2 class="title" data-a="2" style="font-size:${fit(nm, 110, 1700)}px">${esc(nm)}</h2>
+<p class="yl sm" data-a="2">${c.date(a.date.getDate(), a.date.getMonth())} · ${c.groups[a.group]}</p>
+${map || `<div class="mega center" data-a="3"><b style="font-size:400px">${cnt(dv, 1, u)}</b><em>${u.short}</em></div>`}
+<div class="quad" data-a="4">
+<div><b>${u.n(dv, 1)}</b><span>${u.short}</span></div>
+<div><b>${u.hm(a.moving)}</b><span>${c.time}</span></div>
+<div><b>${u.e(a.elev)}</b><span>${u.eu} ${c.elev}</span></div>
+<div><b>${a.dist > 0 ? paceStr : "–"}</b><span>${ride ? `${u.short}/h` : `${c.pace} /${u.short}`}</span></div>
+</div>`);
+  },
+
+  rhythm(s, o) {
+    const { c, u } = o, [pName, pText] = c.persona[s.persona];
+    const C = 300, R0 = 90, R1 = 280, max = Math.max(...s.hours, 1);
+    const wedges = s.hours.map((v, h) => {
+      const a0 = h / 24 * 2 * Math.PI - Math.PI / 2 + .035, a1 = (h + 1) / 24 * 2 * Math.PI - Math.PI / 2 - .035;
+      const r = R0 + 6 + (R1 - R0 - 6) * (v / max);
+      const p = (a, rr) => `${(C + Math.cos(a) * rr).toFixed(1)} ${(C + Math.sin(a) * rr).toFixed(1)}`;
+      return `<path d="M${p(a0, R0)} L${p(a0, r)} A${r} ${r} 0 0 1 ${p(a1, r)} L${p(a1, R0)} A${R0} ${R0} 0 0 0 ${p(a0, R0)}Z" style="fill:var(--ac);opacity:${v ? (.35 + .65 * v / max).toFixed(2) : .12}"/>`;
+    }).join("");
+    const lbl = [0, 6, 12, 18].map(h => { const a = h / 24 * 2 * Math.PI - Math.PI / 2; return `<text x="${(C + Math.cos(a) * (R1 + 36)).toFixed(0)}" y="${(C + Math.sin(a) * (R1 + 36) + 11).toFixed(0)}" text-anchor="middle" style="fill:var(--fg);opacity:.7;font:700 30px 'Be Vietnam Pro',sans-serif">${h}h</text>`; }).join("");
+    const wmax = Math.max(...s.weekdays, 1);
+    return frame("rhythm", o, `
+<p class="yl xl" data-a="1">${c.rhythmLead}</p>
+<h2 class="giant" data-a="2" style="font-size:${fit(pName, 200, 1400)}px">${esc(pName)}</h2>
+<p class="yl" data-a="2">${esc(pText)}</p>
+<div class="clock" data-a="3"><svg viewBox="-60 -60 720 720" aria-hidden="true">${wedges}${lbl}</svg></div>
+<div class="week" data-a="4">${s.weekdays.map((v, i) => `<div class="${i === s.favDay ? "on" : ""}"><i class="growy" style="height:${Math.max(6, v / wmax * 100).toFixed(0)}%"></i><span>${c.weekdays[i]}</span></div>`).join("")}</div>
+<div class="trio" data-a="4">
+<div><b>${c.weekdaysLong[s.favDay]}</b><span>${c.favDay}</span></div>
+<div><b>${Math.round(s.weekend * 100)}%</b><span>${c.weekend}</span></div>
+<div><b>${u.n(s.before6)}</b><span>${c.before6}</span></div>
+</div>`);
+  },
+
+  fun(s, o) {
+    const { c, u } = o, f = s.fun, items = [];
+    const big = n => n >= 1e6 ? `${u.n(n / 1e6, 1)} ${c.million}` : u.n(n);
+    if (f.hnhcm >= 0.05) items.push([u.x(f.hnhcm), c.fHnhcm]);
+    if (f.earth >= 0.005) items.push([`${u.n(f.earth * 100, 1)}%`, c.fEarth]);
+    if (f.marathons >= 1) items.push([u.n(f.marathons, f.marathons < 10 ? 1 : 0), c.fMarathon]);
+    if (f.everest >= 1) items.push([u.x(f.everest), c.fEverest]); else if (f.fansipan >= 0.1) items.push([u.x(f.fansipan), c.fFansipan]);
+    if (f.pho >= 1) items.push([u.n(f.pho), s.kcalEstimated ? c.fPhoEst : c.fPho]);
+    if (s.heartbeats > 1000 && s.hrShare > .3) items.push([big(s.heartbeats), c.fHeart]);
+    if (f.movies >= 1) items.push([u.n(f.movies), c.fMovies]);
+    const tilt = [-3, 2.5, -1.5, 3, -2.5, 1.5];
+    return frame("fun", o, `
+<p class="yl xl" data-a="1">${c.funLead}</p>
+<div class="stickers">${items.slice(0, 6).map(([v, l], i) => `<div class="stk" data-a="${2 + Math.floor(i / 2)}" style="--t:${tilt[i]}deg"><b style="font-size:${fit(v, 120, 820)}px">${v}</b><span>${l}</span></div>`).join("")}</div>`);
+  },
+
+  summary(s, o) {
+    const { c, u } = o, top = s.sports.slice(0, 4);
+    const head = o.name ? fill(c.sumLead, { year: o.year, name: esc(o.name) }) : fill(c.sumLeadAnon, { year: o.year });
+    return frame("summary", o, `
+<h2 class="title" data-a="1" style="font-size:${fit(head, 130, 1900)}px">${head}</h2>
+<div class="sum">
+<div data-a="2"><p class="sh">${c.sumTop}</p><ol>${top.map((sp, i) => `<li><span>${i + 1}</span>${c.groups[sp.name] || esc(sp.label)}</li>`).join("")}</ol></div>
+<div data-a="3"><p class="sh">${c.sumNums}</p><ul>
+<li><b>${u.d(s.dist)}</b>${u.short}</li>
+<li><b>${u.h(s.moving)}</b>${c.hours}</li>
+<li><b>${u.e(s.elev)}</b>${u.eu}</li>
+<li><b>${u.n(s.count)}</b>${c.acts}</li>
+</ul></div>
+</div>
+<div class="tiles" data-a="4">
+<div><span>${c.sumTiles[0]}</span><b>${esc(c.persona[s.persona][0])}</b></div>
+<div><span>${c.sumTiles[1]}</span><b>${c.months[s.bestMonth.m]}</b></div>
+<div><span>${c.sumTiles[2]}</span><b>${s.best ? `${u.d(s.best.dist, 1)} ${u.short}` : "–"}</b></div>
+<div><span>${c.sumTiles[3]}</span><b>${s.streak} ${c.days}</b></div>
+</div>
+<div class="spark" data-a="4"><p class="sh">${c.sumYear}</p><div>${s.months.map((m, i) => `<i class="growy${i === s.bestMonth.m ? " on" : ""}" style="height:${Math.max(4, m.moving / (Math.max(...s.months.map(x => x.moving)) || 1) * 100).toFixed(0)}%"></i>`).join("")}</div><div class="sl">${c.monthsShort.map(x => `<span>${x}</span>`).join("")}</div></div>`);
+  },
+};
+
+export function available(s) {
+  if (!s.count) return [];
+  return CARD_KINDS.filter(k =>
+    (k !== "distance" || s.dist > 1000) &&
+    (k !== "best" || (s.best && s.best.dist > 0)) &&
+    (k !== "months" || s.months.filter(m => m.count).length >= 2) &&
+    (k !== "fun" || s.dist > 1000));
+}
+
+export function renderCard(kind, s, o) { return CARDS[kind](s, { ...o, c: CARD[o.lang] }); }
+export const cardName = (kind, lang) => CARD[lang].names[kind];
