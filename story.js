@@ -1,5 +1,5 @@
 // Story player: tap through the recap cards like an Instagram / Wrapped story.
-export function createStory(root, { duration = 6000, loop = false, onChange = () => {} } = {}) {
+export function createStory(root, { duration = 6000, loop = false, onChange = () => {}, onPause = () => {} } = {}) {
   root.innerHTML = `<div class="frames"></div><div class="bars"></div><div class="tapl"></div><div class="tapr"></div>`;
   const frames = root.querySelector(".frames"), bars = root.querySelector(".bars");
   let cards = [], i = 0, timer = null, started = 0, remaining = duration, paused = false;
@@ -56,6 +56,7 @@ export function createStory(root, { duration = 6000, loop = false, onChange = ()
     if (p === paused) return;
     paused = p; root.classList.toggle("paused", p);
     if (p) { clearTimeout(timer); remaining -= performance.now() - started; } else arm();
+    onPause(p);
   }
 
   // tap left/right, hold to pause

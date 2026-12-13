@@ -2,8 +2,9 @@
 // Each card is rendered once as a background layer plus one transparent layer per animation step,
 // then the layers are animated on a canvas and encoded with WebCodecs (MediaRecorder as a fallback).
 import { Muxer, ArrayBufferTarget } from "./vendor/mp4-muxer.mjs";
+import { MUSIC, CARD_SEC, TAIL_SEC } from "./config.js";
 
-const W = 1080, H = 1920, FPS = 30, DUR = 4.4, TR = 0.65, TAIL = 1.4;
+const W = 1080, H = 1920, FPS = 30, DUR = CARD_SEC, TR = 0.65, TAIL = TAIL_SEC;
 const easeOut = p => 1 - Math.pow(1 - p, 3);
 const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 
@@ -81,21 +82,20 @@ function drawFrame(ctx, layers, t) {
   }
 }
 
-/* ---------- backing track ----------
-   "Tech House" by aurec, from Pixabay (Pixabay Content License): https://pixabay.com/music/
-   The file in music/ is a 48 s excerpt, which covers the longest recap (10 cards). */
-const TRACK = "music/tech-house.mp3";
+/* ---------- backing track (see MUSIC in config.js) ---------- */
 let trackData = null;
-export async function makeMusic(seconds, sampleRate = 48000) {
-  trackData ??= fetch(TRACK).then(r => { if (!r.ok) throw new Error("MUSIC"); return r.arrayBuffer(); }).catch(e => { trackData = null; throw e; });
+// Renders `seconds` of the track starting at `start`, looping if needed, with a short fade in and out.
+export async function makeMusic(seconds, start = 0, sampleRate = 48000) {
+  trackData ??= fetch(MUSIC.src).then(r => { if (!r.ok) throw new Error("MUSIC"); return r.arrayBuffer(); }).catch(e => { trackData = null; throw e; });
   const ac = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
   const buf = await ac.decodeAudioData((await trackData).slice(0));
   const src = ac.createBufferSource(), g = ac.createGain();
-  src.buffer = buf; src.loop = seconds > buf.duration;
+  src.buffer = buf; src.loop = true;
   const fade = Math.min(1.8, seconds / 3);
   g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.9, .08);
   g.gain.setValueAtTime(.9, seconds - fade); g.gain.linearRampToValueAtTime(0, seconds);
-  src.connect(g).connect(ac.destination); src.start(0);
+  src.connect(g).connect(ac.destination);
+  src.start(0, Math.max(0, Math.min(start, buf.duration - 1)));
   return ac.startRendering();
 }
 
@@ -121,16 +121,17 @@ async function pickAudioCodec() {
   return null;
 }
 
-export async function makeVideo({ cards, host, music = true, name = "recap", onProgress = () => {} }) {
+export async function makeVideo({ cards, host, music = true, musicStart = 0, name = "recap", onProgress = () => {} }) {
+  const total = cards.length * DUR + TAIL, frames = Math.round(total * FPS);
+  // Decode the music first, so the full decoded track is freed before the card layers take memory.
+  const audio = music ? await makeMusic(total, musicStart).catch(() => null) : null;
   const layers = [];
   for (let i = 0; i < cards.length; i++) {
     layers.push(await renderLayers(host, cards[i].html));
     onProgress(.35 * (i + 1) / cards.length);
   }
-  const total = cards.length * DUR + TAIL, frames = Math.round(total * FPS);
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
-  const audio = music ? await makeMusic(total).catch(() => null) : null;
 
   const vcfg = typeof VideoEncoder !== "undefined" ? await pickVideoCodec() : null;
   if (vcfg) {

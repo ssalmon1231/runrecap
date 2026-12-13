@@ -6,7 +6,7 @@ import { createStory } from "./story.js";
 import { startBackground } from "./bg.js";
 import { demoData } from "./demo.js";
 import { STR, CARD, fill } from "./i18n.js";
-import { APP_NAME, DONATE, SITE_URL } from "./config.js";
+import { APP_NAME, DONATE, SITE_URL, MUSIC, CARD_SEC, TAIL_SEC } from "./config.js";
 import { renderGuide, soundToggle } from "./guide.js";
 
 const $ = id => document.getElementById(id);
@@ -58,7 +58,7 @@ function applyLang() {
   $("feats").innerHTML = t.feats.map(([h, p], i) => `<div class="tile"><span class="n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
   renderGuide($("guide"), t);
   $("demosound")?.refresh?.();
-  photoUI();
+  photoUI(); musUI();
   if (st.data) { controls(); found(); }
 }
 document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
@@ -108,7 +108,46 @@ const player = createStory($("player"), { duration: 6000, onChange: i => {
   // keep the current thumbnail visible when the strip scrolls sideways (phones)
   const b = strip.children[i];
   if (b && strip.scrollWidth > strip.clientWidth) strip.scrollTo({ left: strip.scrollLeft + b.getBoundingClientRect().left - strip.getBoundingClientRect().left - (strip.clientWidth - b.clientWidth) / 2, behavior: "smooth" });
-} });
+}, onPause: () => { $("pp").innerHTML = player.paused ? PLAY : PAUSE; musSync(false); } });
+
+/* ---------- background music: preview while editing, pick the section ---------- */
+const mus = new Audio(); mus.preload = "none";
+st.musStart = 0;
+const segLen = () => Math.max(1, st.cards?.length || 1) * CARD_SEC + TAIL_SEC;
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const musWanted = () => $("music").checked && !$("recap").hidden && !player.paused && !document.hidden;
+function musUI() {
+  const len = MUSIC.length, seg = segLen(), r = $("musstart"), max = Math.max(0, Math.floor(len - seg));
+  r.max = max; if (st.musStart > max) st.musStart = max; r.value = st.musStart;
+  $("mustime").textContent = `${mmss(st.musStart)} – ${mmss(Math.min(len, st.musStart + seg))}`;
+  // the slider thumb is the orange window itself: its width is the video length on the song's scale
+  $("mtrack").style.setProperty("--tw", Math.max(18, $("mtrack").clientWidth * Math.min(seg, len) / len) + "px");
+  $("mhead").style.left = ((mus.src ? mus.currentTime : st.musStart) / len * 100) + "%";
+  $("mcredit").textContent = `${T().musCredit}: ${MUSIC.credit}`;
+  r.setAttribute("aria-label", T().musPick); r.setAttribute("aria-valuetext", $("mustime").textContent);
+}
+function musSync(seek) {
+  $("musbox").hidden = !$("music").checked;
+  if (!$("music").checked) { mus.pause(); return; }
+  if (!mus.src) { mus.src = MUSIC.src; seek = true; }
+  if (seek) mus.currentTime = st.musStart;
+  if (musWanted()) mus.play().catch(() => {}); else mus.pause();
+  musUI();
+}
+mus.addEventListener("timeupdate", () => {
+  // keep the preview inside the chosen section, looping like the video would
+  if (mus.currentTime >= st.musStart + segLen() || mus.currentTime < st.musStart - 1) mus.currentTime = st.musStart;
+  musUI();
+});
+mus.addEventListener("ended", () => { mus.currentTime = st.musStart; if (musWanted()) mus.play().catch(() => {}); });
+$("music").addEventListener("change", () => musSync(true));
+new ResizeObserver(() => musUI()).observe($("mtrack"));
+$("musstart").addEventListener("input", e => {
+  st.musStart = +e.target.value; mus.src || (mus.src = MUSIC.src);
+  mus.currentTime = st.musStart; musUI();
+  if ($("music").checked && !$("recap").hidden) mus.play().catch(() => {});
+});
+document.addEventListener("visibilitychange", () => musSync(false));
 
 $("prev").onclick = $("prev2").onclick = () => player.prev();
 $("next").onclick = $("next2").onclick = () => player.next();
@@ -122,6 +161,7 @@ function showStudio(data) {
   $("nm").value = st.name;
   dv?.pause();
   $("landing").hidden = true; $("recap").hidden = false; $("again").hidden = false; $("navguide").hidden = true;
+  musSync(true);
   scrollTo(0, 0);
   controls(); found();
   draw();
@@ -196,6 +236,7 @@ async function draw(keep = false) {
   ["mkvideo", "vidone", "saveone", "saveall"].forEach(k => ($(k).disabled = !has));
   if (!has) { $("rstatus").textContent = fill(T().noActsYear, { year: st.year }); $("strip").replaceChildren(); return; }
   player.set(st.cards, keep);
+  musUI();
   $("strip").replaceChildren(...st.cards.map((c, i) => {
     const b = document.createElement("button"); b.title = cardName(c.kind, st.lang);
     b.append(thumb(c.html)); b.onclick = () => player.go(i);
@@ -269,7 +310,7 @@ async function video(cards, name) {
   const prog = p => { bar.firstElementChild.style.width = (p * 100).toFixed(1) + "%"; $("rstatus").textContent = fill(T().videoMaking, { p: Math.round(p * 100) }); };
   try {
     const { makeVideo } = await import("./video.js");
-    const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, name, onProgress: prog });
+    const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, musicStart: st.musStart, name, onProgress: prog });
     $("rstatus").textContent = out.noMusic ? t.videoNoMusic : t.videoDone;
     offerShare(out);
     done = out;
@@ -285,7 +326,7 @@ $("mkvideo").onclick = () => video(st.cards, fileBase());
 $("vidone").onclick = () => { const i = player.index, c = st.cards[i]; video([c], `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}`); };
 
 /* ---------- navigation, drag and drop ---------- */
-const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); if (dv?.autoplay) dv.play().catch(() => {}); status(""); $("file").value = ""; };
+const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); musSync(false); if (dv?.autoplay) dv.play().catch(() => {}); status(""); $("file").value = ""; };
 $("again").onclick = back; $("home").onclick = back;
 let depth = 0;
 const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");

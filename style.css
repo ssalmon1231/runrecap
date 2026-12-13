@@ -190,6 +190,22 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
 .toggle span::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s}
 .toggle input:checked+span{background:var(--o)}
 .toggle input:checked+span::after{left:21px}
+.mus{display:flex;flex-direction:column;gap:8px;margin-top:-2px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.mus[hidden]{display:none}
+.mushead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mushead .lab{margin:0}
+.mustime{font:700 15px/1 "Barlow Condensed",sans-serif;letter-spacing:.04em;color:#fff;font-variant-numeric:tabular-nums}
+.mtrack{position:relative;height:30px}
+.mtrack::before{content:"";position:absolute;left:0;right:0;top:12px;height:6px;border-radius:6px;background:#3a3a3a}
+.mhead{position:absolute;top:6px;width:2px;height:18px;margin-left:-1px;border-radius:2px;background:#fff;pointer-events:none;box-shadow:0 0 4px rgba(0,0,0,.6)}
+.mtrack input{position:absolute;inset:0;width:100%;height:30px;margin:0;background:transparent;-webkit-appearance:none;appearance:none;cursor:grab;touch-action:none}
+.mtrack input:active{cursor:grabbing}
+.mtrack input::-webkit-slider-runnable-track{height:30px;background:transparent}
+.mtrack input::-moz-range-track{height:30px;background:transparent}
+.mtrack input::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:var(--tw,60px);height:18px;margin-top:6px;border-radius:9px;background:var(--o);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(252,76,2,.45)}
+.mtrack input::-moz-range-thumb{box-sizing:border-box;width:var(--tw,60px);height:18px;border-radius:9px;background:var(--o);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 10px rgba(252,76,2,.45)}
+.mtrack input:focus-visible{outline:2px solid var(--o2);outline-offset:2px;border-radius:8px}
+.mcredit{font-size:11px;color:var(--mu);opacity:.8}
 .toggle em{font-style:normal}
 .vprog{height:8px;border-radius:8px;background:#2a2a2a;overflow:hidden}
 .vprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--o),#FFB088);transition:width .2s}
