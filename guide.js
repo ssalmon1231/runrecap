@@ -1,3 +1,5 @@
+import { track } from "./track.js";
+
 // Step-by-step guide for getting the export zip, with drawn (not screenshotted) illustrations
 // of the Strava website menus. Labels match Strava's English web UI, which is what people see.
 const CURSOR = `<svg class="g-cur" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2l15 9-6.5 1.5L16 20l-3 1.5-3.5-7.5L4 18z"/></svg>`;
@@ -64,6 +66,7 @@ ${i === 4 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
 <div class="g-ill" aria-hidden="true">${m[i]}</div>
 </li>`).join("")}</ol>`;
   wireVideo(el);
+  el.querySelector('a[href*="strava.com/account"]')?.addEventListener("click", () => track("open-strava-account"));
   // Play each illustration's animation when it scrolls into view.
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { threshold: .35 });
   el.querySelectorAll(".g-step").forEach(s => io.observe(s));
@@ -84,6 +87,7 @@ function wireVideo(el) {
   v.addEventListener("timeupdate", mark);
   v.addEventListener("seeked", mark);
   bs.forEach((b, i) => b.addEventListener("click", () => {
+    track("guide-step", { step: i + 1 });
     v.currentTime = VSTEPS[i] + .05;
     v.play().catch(() => {});
   }));
@@ -113,6 +117,7 @@ export function soundToggle(v, btn, t) {
   btn.onclick = e => {
     e.stopPropagation();
     v.muted = !v.muted;
+    if (!v.muted) track("sound-on", { video: v.closest(".g-vbox") ? "guide" : "demo" });
     if (!v.muted && v.volume === 0) v.volume = 1;
     if (!v.muted && v.paused) v.play().catch(() => {});
     show();

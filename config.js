@@ -1,6 +1,6 @@
 // Change these two lines to brand the site and the cards.
 export const APP_NAME = "RunRecap";
-export const SITE_URL = "runrecap2026.vercel.app"; // e.g. "runrecap2026.vercel.app" — printed at the bottom of each card
+export const SITE_URL = "runrecap.site"; // the public address, used by "share the site" and "send to computer"
 
 // Background music for the exported video (and the preview while editing).
 // "Tech House" by aurec, from Pixabay (Pixabay Content License).

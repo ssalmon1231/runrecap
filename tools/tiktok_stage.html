@@ -1,0 +1,1607 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>RunRecap TikTok Stage</title>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../cards.css">
+<style>
+  /* Deterministic 1080x1920 stage: freeze all wall-clock CSS animations so every frame is a pure function of seekTo(t) */
+  *, *::before, *::after {
+    box-sizing: border-box;
+    animation: none !important;
+    transition: none !important;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #09090C;
+    color: #FFFFFF;
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #08080B;
+  }
+
+  #bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    z-index: 0;
+  }
+
+  /* Subtle top vignette & film atmosphere */
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 90% 65% at 48% 44%, transparent 52%, rgba(0, 0, 0, 0.58) 100%),
+      linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 14%, transparent 72%, rgba(0,0,0,0.72) 100%);
+  }
+
+  /* Top context badge: safely below TikTok top bar (y >= 195px) */
+  #top-pill {
+    position: absolute;
+    top: 196px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 30px;
+    border-radius: 999px;
+    background: rgba(18, 18, 24, 0.86);
+    border: 2px solid rgba(252, 76, 2, 0.55);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 28px rgba(252, 76, 2, 0.22);
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  #top-pill .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #FC4C02;
+    box-shadow: 0 0 16px #FC4C02;
+  }
+
+  /* Scene layers container: safe central visual zone (y: 268..1200, shifted slightly left away from right-rail icons) */
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: none;
+  }
+  .scene.active {
+    display: block;
+  }
+
+  /* ---------------- SCENE 1: HOOK (PAYWALL PAIN) ---------------- */
+  .paywall-wrap {
+    position: absolute;
+    left: 78px;
+    top: 288px;
+    width: 840px;
+    height: 890px;
+    border-radius: 46px;
+    background: linear-gradient(165deg, #1B1B22 0%, #101015 100%);
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 36px 90px rgba(0, 0, 0, 0.78);
+    overflow: hidden;
+    transform-origin: center center;
+  }
+  .pw-header {
+    padding: 38px 44px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .pw-title {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 54px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: #FF6B2B;
+  }
+  .pw-year {
+    padding: 8px 22px;
+    border-radius: 999px;
+    background: rgba(252, 76, 2, 0.18);
+    color: #FF8A50;
+    font-weight: 800;
+    font-size: 28px;
+  }
+  .pw-preview {
+    padding: 36px 44px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+  }
+  .pw-stat {
+    background: rgba(255,255,255,0.05);
+    border-radius: 28px;
+    padding: 28px 30px;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .pw-stat b {
+    display: block;
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 98px;
+    font-weight: 900;
+    line-height: 0.95;
+    color: #FC4C02;
+  }
+  .pw-stat span {
+    display: block;
+    margin-top: 8px;
+    font-size: 26px;
+    color: rgba(255,255,255,0.65);
+    font-weight: 700;
+  }
+  .pw-bars {
+    grid-column: 1 / -1;
+    height: 250px;
+    background: rgba(255,255,255,0.04);
+    border-radius: 28px;
+    padding: 28px 32px;
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .pw-bars i {
+    flex: 1;
+    border-radius: 12px;
+    background: linear-gradient(180deg, #FC4C02, rgba(252,76,2,0.25));
+    display: block;
+  }
+  .pw-lock-veil {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 10, 14, 0.76);
+    backdrop-filter: blur(18px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    text-align: center;
+  }
+  .lock-circle {
+    width: 146px;
+    height: 146px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #FF5533, #C81D00);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 18px 50px rgba(255, 60, 20, 0.5);
+    margin-bottom: 28px;
+  }
+  .lock-circle svg {
+    width: 74px;
+    height: 74px;
+    fill: #FFFFFF;
+  }
+  .pw-lock-veil h2 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 76px;
+    font-weight: 900;
+    text-transform: uppercase;
+    margin: 0 0 12px;
+    letter-spacing: 0.01em;
+    color: #FFFFFF;
+  }
+  .pw-lock-veil p {
+    font-size: 32px;
+    color: rgba(255,255,255,0.78);
+    font-weight: 600;
+    margin: 0 0 32px;
+    max-width: 640px;
+    line-height: 1.35;
+  }
+  .pw-price-btn {
+    padding: 22px 46px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    border: 2px solid rgba(255, 100, 70, 0.7);
+    font-size: 34px;
+    font-weight: 800;
+    color: #FFD2C4;
+  }
+  .pw-stamp {
+    position: absolute;
+    left: 50%;
+    top: 52%;
+    transform: translate(-50%, -50%) rotate(-13deg);
+    padding: 22px 54px;
+    border-radius: 24px;
+    border: 8px solid #C6F432;
+    background: rgba(12, 16, 6, 0.94);
+    color: #C6F432;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 92px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.85), 0 0 40px rgba(198,244,50,0.35);
+  }
+
+  /* ---------------- SCENE 2: THE TURN (DROP ZIP -> RUNRECAP) ---------------- */
+  .browser-card {
+    position: absolute;
+    left: 68px;
+    top: 286px;
+    width: 856px;
+    height: 890px;
+    border-radius: 42px;
+    background: linear-gradient(170deg, #17171E 0%, #0E0E13 100%);
+    border: 2px solid rgba(252, 76, 2, 0.45);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.78), 0 0 60px rgba(252,76,2,0.16);
+    overflow: hidden;
+  }
+  .br-bar {
+    height: 84px;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    padding: 0 30px;
+    gap: 14px;
+  }
+  .br-dot { width: 16px; height: 16px; border-radius: 50%; background: #3A3A44; }
+  .br-dot.r { background: #FF5F56; }
+  .br-dot.y { background: #FFBD2E; }
+  .br-dot.g { background: #27C93F; }
+  .br-url {
+    margin-left: 14px;
+    flex: 1;
+    height: 50px;
+    border-radius: 999px;
+    background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 12px;
+    font-size: 26px;
+    font-weight: 700;
+    color: #FFFFFF;
+  }
+  .br-url b { color: #FC4C02; }
+  .br-body {
+    padding: 36px 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .rr-brand-row {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: 16px;
+  }
+  .rr-brand-row img {
+    width: 68px;
+    height: 68px;
+    border-radius: 16px;
+  }
+  .rr-brand-row span {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 74px;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .rr-sub {
+    font-size: 30px;
+    color: rgba(255,255,255,0.78);
+    font-weight: 600;
+    margin: 0 0 30px;
+  }
+  .rr-dropzone {
+    position: relative;
+    width: 100%;
+    height: 350px;
+    border-radius: 34px;
+    border: 3px dashed rgba(252, 76, 2, 0.75);
+    background: radial-gradient(circle at 50% 50%, rgba(252, 76, 2, 0.20), rgba(252, 76, 2, 0.03) 72%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 24px;
+  }
+  .rr-dropzone.glow {
+    border-style: solid;
+    border-color: #C6F432;
+    background: radial-gradient(circle at 50% 50%, rgba(198, 244, 50, 0.22), rgba(252, 76, 2, 0.06) 75%);
+    box-shadow: 0 0 50px rgba(198, 244, 50, 0.22) inset;
+  }
+  .zip-flying {
+    position: absolute;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 20px 32px;
+    border-radius: 26px;
+    background: #FFFFFF;
+    color: #111115;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.65), 0 0 0 4px #FC4C02;
+    font-weight: 800;
+    font-size: 30px;
+    white-space: nowrap;
+  }
+  .zip-badge {
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: #FC4C02;
+    color: #FFFFFF;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 34px;
+    letter-spacing: 0.04em;
+  }
+  .rr-prog-wrap {
+    width: 86%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+  .rr-prog-bar {
+    width: 100%;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    overflow: hidden;
+  }
+  .rr-prog-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #FC4C02, #C6F432);
+  }
+  .rr-trust-row {
+    margin-top: 24px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: nowrap;
+    justify-content: center;
+    width: 100%;
+  }
+  .trust-chip {
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.14);
+    font-size: 22px;
+    font-weight: 700;
+    color: #F3F4F6;
+    white-space: nowrap;
+  }
+  .trust-chip.hi {
+    background: rgba(198, 244, 50, 0.18);
+    border-color: #C6F432;
+    color: #C6F432;
+  }
+
+  /* ---------------- PHONE MOCKUP FOR REAL RUNRECAP CARDS (SCENES 3, 4, 5) ---------------- */
+  .phone-stage {
+    position: absolute;
+    left: 60px;
+    top: 268px;
+    width: 870px;
+    height: 928px;
+    perspective: 1600px;
+  }
+  .phone-frame {
+    position: absolute;
+    width: 516px;
+    height: 904px;
+    border-radius: 56px;
+    padding: 14px;
+    background: linear-gradient(145deg, #3A3A46 0%, #17171D 45%, #2E2E38 100%);
+    box-shadow:
+      0 36px 90px rgba(0, 0, 0, 0.82),
+      0 0 0 2px rgba(255, 255, 255, 0.16),
+      0 0 65px var(--glow, rgba(252, 76, 2, 0.28));
+    transform-style: preserve-3d;
+  }
+  .phone-screen {
+    position: relative;
+    width: 488px;
+    height: 876px;
+    border-radius: 44px;
+    overflow: hidden;
+    background: #111;
+  }
+  .phone-island {
+    position: absolute;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 124px;
+    height: 30px;
+    border-radius: 999px;
+    background: #050507;
+    z-index: 20;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08);
+  }
+  .phone-bars {
+    position: absolute;
+    top: 52px;
+    left: 22px;
+    right: 22px;
+    z-index: 18;
+    display: grid;
+    grid-template-columns: repeat(10, 1fr);
+    gap: 5px;
+  }
+  .phone-bars i {
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.32);
+    display: block;
+    overflow: hidden;
+  }
+  .phone-bars i.done { background: #FFFFFF; }
+  .phone-bars i b {
+    display: block;
+    height: 100%;
+    background: #FFFFFF;
+  }
+  /* Scale 1080x1920 real .yc card cleanly into 488x867.5 (488 / 1080 = 0.45185) */
+  .card-scaler {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1080px;
+    height: 1920px;
+    transform-origin: 0 0;
+    transform: scale(0.451852);
+  }
+
+  /* Floating side callout cards (placed safely within x <= 905px!) */
+  .side-stack {
+    position: absolute;
+    left: 554px;
+    top: 110px;
+    width: 344px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    z-index: 25;
+  }
+  .callout {
+    padding: 24px 26px;
+    border-radius: 30px;
+    background: rgba(18, 18, 25, 0.93);
+    border: 2px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
+  }
+  .callout.orange { border-color: #FC4C02; box-shadow: 0 22px 50px rgba(0,0,0,0.72), 0 0 32px rgba(252,76,2,0.28); }
+  .callout.lime   { border-color: #C6F432; box-shadow: 0 22px 50px rgba(0,0,0,0.72), 0 0 32px rgba(198,244,50,0.24); }
+  .callout.pink   { border-color: #FF4FD8; box-shadow: 0 22px 50px rgba(0,0,0,0.72), 0 0 32px rgba(255,79,216,0.28); }
+  .callout.cyan   { border-color: #4FE3C1; box-shadow: 0 22px 50px rgba(0,0,0,0.72), 0 0 32px rgba(79,227,193,0.28); }
+  .callout .kicker {
+    font-size: 21px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.68);
+    margin-bottom: 6px;
+  }
+  .callout .big {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 74px;
+    line-height: 0.95;
+    color: #FFFFFF;
+  }
+  .callout.orange .big { color: #FF6B2B; }
+  .callout.lime .big   { color: #C6F432; }
+  .callout.pink .big   { color: #FF6BE2; }
+  .callout.cyan .big   { color: #4FE3C1; }
+  .callout .sub {
+    margin-top: 8px;
+    font-size: 24px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.88);
+    line-height: 1.25;
+  }
+
+  /* 3-card fan in Scene 3A */
+  .fan-card {
+    position: absolute;
+    width: 396px;
+    height: 704px;
+    border-radius: 38px;
+    padding: 10px;
+    background: #23232C;
+    box-shadow: 0 28px 70px rgba(0,0,0,0.78), 0 0 0 2px rgba(255,255,255,0.16);
+    transform-origin: center bottom;
+  }
+  .fan-card .inner {
+    width: 376px;
+    height: 684px;
+    border-radius: 30px;
+    overflow: hidden;
+    position: relative;
+  }
+  .fan-card .card-scaler {
+    transform: scale(0.34815);
+  }
+
+  /* Giant pop stickers in Scene 4C */
+  .hero-stickers {
+    position: absolute;
+    left: 440px;
+    top: 115px;
+    width: 465px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    z-index: 28;
+  }
+  .h-stk {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px 28px;
+    border-radius: 32px;
+    background: #FFF6EE;
+    color: #121215;
+    box-shadow: 0 20px 48px rgba(0,0,0,0.75), 0 8px 0 #FC4C02;
+    border: 3px solid #121215;
+  }
+  .h-stk .ico {
+    font-size: 56px;
+    line-height: 1;
+  }
+  .h-stk b {
+    display: block;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 72px;
+    line-height: 0.92;
+    color: #E03A00;
+  }
+  .h-stk span {
+    display: block;
+    font-size: 26px;
+    font-weight: 800;
+    color: #18181C;
+    margin-top: 4px;
+  }
+
+  /* Theme dock & MP4 export panel in Scene 5 */
+  .theme-dock {
+    position: absolute;
+    left: 552px;
+    top: 72px;
+    width: 348px;
+    padding: 24px;
+    border-radius: 32px;
+    background: rgba(18, 18, 24, 0.94);
+    border: 2px solid rgba(255,255,255,0.16);
+    box-shadow: 0 24px 54px rgba(0,0,0,0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 26;
+  }
+  .td-head {
+    font-size: 22px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: rgba(255,255,255,0.7);
+    margin-bottom: 4px;
+  }
+  .td-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 18px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.05);
+    border: 2px solid transparent;
+    font-size: 25px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.75);
+  }
+  .td-item.on {
+    background: rgba(255,255,255,0.14);
+    border-color: #C6F432;
+    color: #FFFFFF;
+    transform: scale(1.04);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.45);
+  }
+  .td-sw {
+    display: flex;
+    gap: 4px;
+  }
+  .td-sw i {
+    width: 18px;
+    height: 26px;
+    border-radius: 6px;
+    display: block;
+  }
+  .export-box {
+    position: absolute;
+    left: 552px;
+    top: 560px;
+    width: 348px;
+    padding: 26px;
+    border-radius: 32px;
+    background: linear-gradient(160deg, #172312 0%, #101512 100%);
+    border: 2px solid #C6F432;
+    box-shadow: 0 24px 54px rgba(0,0,0,0.78), 0 0 36px rgba(198,244,50,0.22);
+    z-index: 26;
+  }
+
+  /* ---------------- SCENE 6: HERO CTA & LOOP ---------------- */
+  .cta-fan {
+    position: absolute;
+    left: 55px;
+    top: 265px;
+    width: 880px;
+    height: 460px;
+  }
+  .mini-card {
+    position: absolute;
+    width: 238px;
+    height: 422px;
+    border-radius: 26px;
+    padding: 7px;
+    background: #24242E;
+    box-shadow: 0 22px 50px rgba(0,0,0,0.75), 0 0 0 2px rgba(255,255,255,0.18);
+    transform-origin: center bottom;
+  }
+  .mini-card .inner {
+    width: 224px;
+    height: 408px;
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+  }
+  .mini-card .card-scaler {
+    transform: scale(0.2074);
+  }
+  .cta-panel {
+    position: absolute;
+    left: 64px;
+    top: 632px;
+    width: 856px;
+    padding: 30px 36px;
+    border-radius: 42px;
+    background: linear-gradient(165deg, rgba(24, 24, 32, 0.96) 0%, rgba(12, 12, 17, 0.98) 100%);
+    border: 3px solid #FC4C02;
+    box-shadow: 0 34px 90px rgba(0,0,0,0.88), 0 0 70px rgba(252,76,2,0.32);
+    text-align: center;
+    z-index: 25;
+  }
+  .cta-logo-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 10px;
+  }
+  .cta-logo-row img { width: 58px; height: 58px; border-radius: 14px; }
+  .cta-logo-row b {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 66px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+  .cta-url-pill {
+    margin: 12px auto 20px;
+    padding: 18px 28px;
+    border-radius: 26px;
+    background: linear-gradient(90deg, #FC4C02 0%, #FF6D1F 100%);
+    color: #FFFFFF;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 58px;
+    letter-spacing: 0.015em;
+    box-shadow: 0 16px 44px rgba(252, 76, 2, 0.52);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    white-space: nowrap;
+  }
+  .cta-badges {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+    margin-bottom: 16px;
+  }
+  .cta-badges span {
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: rgba(198, 244, 50, 0.16);
+    border: 1.5px solid #C6F432;
+    color: #C6F432;
+    font-size: 21px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .cta-note {
+    font-size: 26px;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin: 0;
+  }
+
+  /* ---------------- KINETIC KARAOKE SUBTITLES (STRICT SAFE ZONE) ---------------- */
+  /* x: 66..896 (avoids right-rail icons x>900), y: 1218..1370 (avoids bottom TikTok caption y>1395) */
+  #caption-zone {
+    position: absolute;
+    left: 66px;
+    width: 834px;
+    top: 1222px;
+    min-height: 136px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .cap-box {
+    padding: 20px 32px;
+    border-radius: 28px;
+    background: rgba(8, 8, 12, 0.90);
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.82);
+    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 10px 13px;
+    line-height: 1.24;
+  }
+  .cap-w {
+    display: inline-block;
+    font-size: 42px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.46);
+    text-shadow: 0 3px 12px rgba(0,0,0,0.9);
+  }
+  .cap-w.spoken {
+    color: #FFFFFF;
+  }
+  .cap-w.active {
+    color: #FFFFFF;
+    transform: scale(1.10) translateY(-3px);
+  }
+  .cap-w.hi.spoken, .cap-w.hi.active {
+    color: #FC4C02;
+    text-shadow: 0 0 24px rgba(252, 76, 2, 0.55), 0 3px 10px rgba(0,0,0,0.95);
+  }
+  .cap-w.lime.spoken, .cap-w.lime.active {
+    color: #C6F432;
+    text-shadow: 0 0 24px rgba(198, 244, 50, 0.5), 0 3px 10px rgba(0,0,0,0.95);
+  }
+
+  /* Flash overlay on beat drop / scene smash cuts */
+  #flash {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: radial-gradient(circle at 48% 48%, #FFFFFF, #FC4C02 60%, transparent 100%);
+    opacity: 0;
+    mix-blend-mode: screen;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+  <div class="vignette"></div>
+
+  <div id="top-pill"><span class="dot"></span><span id="top-pill-text">TỔNG KẾT NĂM STRAVA</span></div>
+
+  <!-- SCENE 1: PAYWALL HOOK -->
+  <div class="scene" id="sc-1">
+    <div class="paywall-wrap" id="pw-card">
+      <div class="pw-header">
+        <span class="pw-title">YEAR IN SPORT</span>
+        <span class="pw-year">2026</span>
+      </div>
+      <div class="pw-preview" id="pw-preview">
+        <div class="pw-stat"><b>3.491</b><span>Tổng số km</span></div>
+        <div class="pw-stat"><b>237</b><span>Hoạt động</span></div>
+        <div class="pw-stat"><b>251h</b><span>Thời gian tập</span></div>
+        <div class="pw-stat"><b>25.223m</b><span>Độ cao đã leo</span></div>
+        <div class="pw-bars">
+          <i style="height:38%"></i><i style="height:52%"></i><i style="height:46%"></i>
+          <i style="height:68%"></i><i style="height:74%"></i><i style="height:60%"></i>
+          <i style="height:82%"></i><i style="height:77%"></i><i style="height:90%"></i>
+          <i style="height:100%"></i><i style="height:85%"></i><i style="height:94%"></i>
+        </div>
+      </div>
+      <div class="pw-lock-veil" id="pw-veil">
+        <div class="lock-circle" id="pw-lock-ic">
+          <svg viewBox="0 0 24 24"><path d="M17 9h-1V7a4 4 0 0 0-8 0v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2zm-7-2a2 2 0 1 1 4 0v2h-4V7z"/></svg>
+        </div>
+        <h2>TÍNH NĂNG ĐÃ BỊ KHÓA</h2>
+        <p>Yêu cầu mua gói thuê bao trả phí để mở khóa tổng kết năm thể thao của bạn.</p>
+        <div class="pw-price-btn">🔒 Mở khóa · Trả phí hàng năm</div>
+      </div>
+      <div class="pw-stamp" id="pw-stamp">KHÔNG CẦN MUA! ✕</div>
+    </div>
+  </div>
+
+  <!-- SCENE 2: DROP ZIP INTO RUNRECAP -->
+  <div class="scene" id="sc-2">
+    <div class="browser-card" id="br-card">
+      <div class="br-bar">
+        <span class="br-dot r"></span><span class="br-dot y"></span><span class="br-dot g"></span>
+        <div class="br-url">🔒 <b>runrecap.site</b></div>
+      </div>
+      <div class="br-body">
+        <div class="rr-brand-row">
+          <img src="../img/icon.svg" alt="">
+          <span>RunRecap</span>
+        </div>
+        <p class="rr-sub">Tổng kết năm thể thao miễn phí · Chạy 100% trên trình duyệt</p>
+        <div class="rr-dropzone" id="rr-dz">
+          <div id="dz-idle">
+            <div style="font-size:66px;margin-bottom:10px">📂</div>
+            <div style="font-size:38px;font-weight:900;margin-bottom:8px">Thả file zip Strava vào đây</div>
+            <div style="font-size:25px;color:rgba(255,255,255,0.68);font-weight:600">Đọc trực tiếp trên máy · Không tải dữ liệu đi đâu</div>
+          </div>
+          <div class="rr-prog-wrap" id="dz-prog" style="display:none">
+            <div id="dz-status" style="font-size:36px;font-weight:900;color:#C6F432">✓ Đã đọc 237 hoạt động!</div>
+            <div class="rr-prog-bar"><div class="rr-prog-fill" id="dz-fill" style="width:0%"></div></div>
+            <div style="font-size:26px;font-weight:700;color:rgba(255,255,255,0.82)">Đang dựng 10 thẻ Story & bản đồ GPS…</div>
+          </div>
+        </div>
+        <div class="rr-trust-row" id="rr-trust">
+          <span class="trust-chip hi">✓ Miễn phí 100%</span>
+          <span class="trust-chip">✓ Không cần đăng nhập</span>
+          <span class="trust-chip">✓ Hỗ trợ ZIP tiếng Việt</span>
+        </div>
+      </div>
+      <div class="zip-flying" id="zip-fly">
+        <span class="zip-badge">ZIP</span>
+        <div>
+          <div style="font-size:28px;font-weight:900">export_strava_2026.zip</div>
+          <div style="font-size:20px;color:#666;font-weight:700">237 hoạt động · GPX/FIT</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 3: RAPID-FIRE REAL CARDS SHOWCASE -->
+  <div class="scene" id="sc-3">
+    <div class="phone-stage" id="sc3-fan-wrap"></div>
+    <div class="phone-stage" id="sc3-single-wrap" style="display:none">
+      <div class="phone-frame" id="sc3-phone">
+        <div class="phone-screen">
+          <div class="phone-island"></div>
+          <div class="phone-bars" id="sc3-bars"></div>
+          <div class="card-scaler" id="sc3-card-host"></div>
+        </div>
+      </div>
+      <div class="side-stack" id="sc3-side"></div>
+    </div>
+  </div>
+
+  <!-- SCENE 4: FUNNY / VIRAL DIFFERENTIATOR STATS -->
+  <div class="scene" id="sc-4">
+    <div class="phone-stage">
+      <div class="phone-frame" id="sc4-phone">
+        <div class="phone-screen">
+          <div class="phone-island"></div>
+          <div class="phone-bars" id="sc4-bars"></div>
+          <div class="card-scaler" id="sc4-card-host"></div>
+        </div>
+      </div>
+      <div class="side-stack" id="sc4-side"></div>
+      <div class="hero-stickers" id="sc4-stickers" style="display:none">
+        <div class="h-stk" id="hstk-0"><span class="ico">🍜</span><div><b>330 TÔ PHỞ</b><span>Đã đốt sạch qua 237 buổi tập!</span></div></div>
+        <div class="h-stk" id="hstk-1"><span class="ico" style="display:inline-flex"><svg width="58" height="40" viewBox="0 0 58 40" style="border-radius:8px;box-shadow:0 3px 8px rgba(0,0,0,0.25)"><rect width="58" height="40" fill="#DA251D"/><polygon points="29,8 32.1,17.5 42.1,17.5 34,23.4 37.1,32.9 29,27 20.9,32.9 24,23.4 15.9,17.5 25.9,17.5" fill="#FFFF00"/></svg></span><div><b>2,02× XUYÊN VIỆT</b><span>Bằng 2 chuyến Hà Nội → TP.HCM</span></div></div>
+        <div class="h-stk" id="hstk-2"><span class="ico">🏔️</span><div><b>2,85× EVEREST</b><span>Tổng độ cao leo 25.223 mét</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 5: 5 THEMES + CUSTOM PHOTO + MP4 EXPORT -->
+  <div class="scene" id="sc-5">
+    <div class="phone-stage">
+      <div class="phone-frame" id="sc5-phone">
+        <div class="phone-screen">
+          <div class="phone-island"></div>
+          <div class="phone-bars" id="sc5-bars"></div>
+          <div class="card-scaler" id="sc5-card-host"></div>
+        </div>
+      </div>
+      <div class="theme-dock" id="sc5-dock"></div>
+      <div class="export-box" id="sc5-export">
+        <div style="font-size:22px;font-weight:800;color:#C6F432;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px">XUẤT VIDEO TIKTOK / REELS</div>
+        <div style="font-family:'Barlow Condensed',sans-serif;font-size:52px;font-weight:900;line-height:1;margin-bottom:14px" id="exp-pct">MP4 9:16 + NHẠC · 100%</div>
+        <div class="rr-prog-bar" style="height:16px;margin-bottom:14px"><div class="rr-prog-fill" id="exp-bar" style="width:100%"></div></div>
+        <div style="font-size:23px;font-weight:700;color:rgba(255,255,255,0.88)">🔒 Xử lý 100% trên máy bạn · Không lưu server</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 6: CTA & LOOP -->
+  <div class="scene" id="sc-6">
+    <div class="cta-fan" id="cta-fan"></div>
+    <div class="cta-panel" id="cta-panel">
+      <div class="cta-logo-row">
+        <img src="../img/icon.svg" alt="">
+        <b>RunRecap</b>
+      </div>
+      <div style="font-size:30px;font-weight:700;color:rgba(255,255,255,0.82)">Tạo video tổng kết năm Strava miễn phí ngay tại:</div>
+      <div class="cta-url-pill" id="cta-url"><svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><span>runrecap.site</span></div>
+      <div class="cta-badges">
+        <span>⚡ MIỄN PHÍ 100%</span>
+        <span>🔒 KHÔNG ĐĂNG NHẬP</span>
+        <span>🎬 VIDEO 9:16 + NHẠC</span>
+      </div>
+      <p class="cta-note">👇 Lưu video & tag ngay hội đồng run vào làm chung!</p>
+    </div>
+  </div>
+
+  <!-- SAFE-ZONE KARAOKE SUBTITLES -->
+  <div id="caption-zone"></div>
+  <div id="flash"></div>
+</div>
+
+<script type="module">
+import { demoData } from "../demo.js";
+import { yearStats } from "../stats.js";
+import { renderCard, units } from "../cards.js";
+import { THEMES, solid } from "../themes.js";
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
+const easeOutBack = p => {
+  const x = clamp(p), c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+const easeInOut = p => {
+  const x = clamp(p);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+
+// Generate a vibrant stylized runner finisher polaroid image on canvas (100% local, zero stock assets)
+function makeRunnerPhoto() {
+  const cv = document.createElement("canvas");
+  cv.width = 600; cv.height = 560;
+  const g = cv.getContext("2d");
+  const sky = g.createLinearGradient(0, 0, 0, 560);
+  sky.addColorStop(0, "#FF512F");
+  sky.addColorStop(0.52, "#F09819");
+  sky.addColorStop(1, "#1A1228");
+  g.fillStyle = sky; g.fillRect(0, 0, 600, 560);
+
+  // Rising sun
+  const sun = g.createRadialGradient(310, 250, 10, 310, 250, 210);
+  sun.addColorStop(0, "#FFF7C2");
+  sun.addColorStop(0.35, "rgba(255,210,110,0.85)");
+  sun.addColorStop(1, "rgba(255,120,40,0)");
+  g.fillStyle = sun; g.fillRect(0, 0, 600, 560);
+
+  // Lake horizon & city skyline silhouette
+  g.fillStyle = "#241634";
+  for (let i = 0; i < 16; i++) {
+    const bw = 26 + (i * 17) % 24, bh = 50 + (i * 37) % 95;
+    g.fillRect(i * 38, 330 - bh, bw, bh);
+  }
+  g.fillStyle = "#140D20";
+  g.fillRect(0, 330, 600, 230);
+
+  // Road perspective
+  g.fillStyle = "#231D2E";
+  g.beginPath(); g.moveTo(230, 330); g.lineTo(370, 330); g.lineTo(560, 560); g.lineTo(40, 560); g.closePath(); g.fill();
+  g.strokeStyle = "#FC4C02"; g.lineWidth = 8;
+  g.beginPath(); g.moveTo(235, 330); g.lineTo(55, 560); g.moveTo(365, 330); g.lineTo(545, 560); g.stroke();
+
+  // Triumphant runner silhouette raising arms at finish tape
+  g.fillStyle = "#0B0812";
+  g.beginPath(); g.arc(300, 238, 30, 0, Math.PI * 2); g.fill(); // head
+  g.lineWidth = 26; g.lineCap = "round"; g.strokeStyle = "#0B0812";
+  // Torso
+  g.beginPath(); g.moveTo(300, 272); g.lineTo(296, 388); g.stroke();
+  // Victory V-arms
+  g.lineWidth = 20;
+  g.beginPath(); g.moveTo(298, 294); g.lineTo(232, 212); g.moveTo(302, 294); g.lineTo(372, 210); g.stroke();
+  // Stride legs
+  g.lineWidth = 22;
+  g.beginPath(); g.moveTo(296, 386); g.lineTo(246, 495); g.moveTo(296, 386); g.lineTo(352, 485); g.stroke();
+
+  // Race bib & finish tape
+  g.fillStyle = "#FFFFFF"; g.fillRect(277, 305, 46, 34);
+  g.fillStyle = "#FC4C02"; g.font = "900 20px 'Barlow Condensed', sans-serif"; g.textAlign = "center";
+  g.fillText("2026", 300, 329);
+  g.strokeStyle = "#C6F432"; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(70, 365); g.quadraticCurveTo(300, 392, 530, 360); g.stroke();
+  return cv.toDataURL("image/jpeg", 0.92);
+}
+
+// Prepare authentic RunRecap 2026 dataset & pre-rendered card templates
+const YEAR = 2026;
+const raw = demoData(YEAR);
+// Ensure full 365-day rich demo stats regardless of current wall-clock date
+const demo2025 = demoData(2025);
+demo2025.activities.forEach(a => a.date = new Date(YEAR, a.date.getMonth(), a.date.getDate(), a.date.getHours(), a.date.getMinutes()));
+const STATS = yearStats(demo2025.activities, YEAR);
+const ROUTES = demo2025.routes;
+const PHOTO = makeRunnerPhoto();
+const U = units(false, "vi");
+
+function makeCardHTML(kind, themeIdx = 0, withPhoto = false) {
+  return renderCard(kind, STATS, {
+    u: U,
+    lang: "vi",
+    name: "Minh",
+    year: YEAR,
+    routes: ROUTES,
+    theme: THEMES[themeIdx],
+    photo: withPhoto ? PHOTO : "",
+  });
+}
+
+// Deterministically drive a real RunRecap .yc DOM element at local card time `lt`
+function animateCardDOM(cardEl, lt, speed = 2.1) {
+  if (!cardEl) return;
+  const t = lt * speed;
+
+  // Step reveals [data-a="1..4"]
+  cardEl.querySelectorAll("[data-a]").forEach(el => {
+    const step = (+el.dataset.a || 1) - 1;
+    const p = easeOut((t - (step * 0.36 + 0.05)) / 0.55);
+    el.style.opacity = p.toFixed(3);
+    if (el.classList.contains("stk")) {
+      const sc = 0.65 + 0.35 * easeOutBack((t - (step * 0.36 + 0.05)) / 0.55);
+      el.style.transform = `rotate(var(--t)) scale(${sc.toFixed(3)})`;
+    } else {
+      el.style.transform = `translateY(${((1 - p) * 56).toFixed(1)}px)`;
+    }
+  });
+
+  // Counting numbers [data-count]
+  const loc = cardEl.dataset.loc || "vi-VN";
+  cardEl.querySelectorAll("[data-count]").forEach(el => {
+    const target = +el.dataset.count;
+    const dp = +el.dataset.dp || 0;
+    if (!el.dataset.finalText) el.dataset.finalText = el.textContent;
+    const step = (+(el.closest("[data-a]")?.dataset.a || 1)) - 1;
+    const p = clamp((t - (step * 0.36 + 0.1)) / 1.05);
+    const e = easeOut(p);
+    el.textContent = p >= 0.999
+      ? el.dataset.finalText
+      : (target * e).toLocaleString(loc, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+  });
+
+  // Horizontal & vertical bars
+  cardEl.querySelectorAll(".grow").forEach((el, idx) => {
+    const p = easeOut((t - (0.35 + idx * 0.1)) / 0.75);
+    el.style.transformOrigin = "left center";
+    el.style.transform = `scaleX(${p.toFixed(3)})`;
+  });
+  cardEl.querySelectorAll(".growy").forEach((el, idx) => {
+    const p = easeOut((t - (0.35 + idx * 0.04)) / 0.7);
+    el.style.transformOrigin = "center bottom";
+    el.style.transform = `scaleY(${p.toFixed(3)})`;
+  });
+
+  // Live GPS route drawing + glowing runner beacon!
+  const drawPath = cardEl.querySelector("path.draw");
+  if (drawPath) {
+    const len = +(drawPath.style.getPropertyValue("--len") || drawPath.getTotalLength() || 1800);
+    const p = easeInOut((t - 0.25) / 1.45);
+    drawPath.style.strokeDasharray = String(len);
+    drawPath.style.strokeDashoffset = String((len * (1 - p)).toFixed(1));
+    const svg = drawPath.ownerSVGElement;
+    let beacon = svg.querySelector(".live-beacon");
+    if (!beacon) {
+      beacon = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      beacon.setAttribute("class", "live-beacon");
+      beacon.setAttribute("r", "24");
+      beacon.setAttribute("fill", "#FFFFFF");
+      beacon.setAttribute("stroke", "#FF4FD8");
+      beacon.setAttribute("stroke-width", "10");
+      svg.appendChild(beacon);
+    }
+    const pt = drawPath.getPointAtLength(clamp(p) * drawPath.getTotalLength());
+    beacon.setAttribute("cx", pt.x.toFixed(1));
+    beacon.setAttribute("cy", pt.y.toFixed(1));
+  }
+
+  // Subtle ambient background motion
+  cardEl.querySelectorAll(".spin").forEach(el => {
+    el.style.transform = `rotate(${(lt * 18).toFixed(1)}deg)`;
+  });
+}
+
+function setBars(el, activeIdx, progress) {
+  el.innerHTML = Array.from({ length: 10 }, (_, j) => {
+    if (j < activeIdx) return `<i class="done"></i>`;
+    if (j === activeIdx) return `<i><b style="width:${(clamp(progress) * 100).toFixed(1)}%"></b></i>`;
+    return `<i></i>`;
+  }).join("");
+}
+
+// Deterministic animated canvas background (glowing ember blobs + map grid + GPS trails)
+const bgCv = document.getElementById("bg-canvas");
+const bgCtx = bgCv.getContext("2d");
+const BG_ROUTES = Array.from({ length: 6 }, (_, k) => {
+  let s = 101 + k * 73;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const pts = [];
+  let x = 120 + rnd() * 840, y = 180 + rnd() * 1500, h = rnd() * Math.PI * 2;
+  for (let i = 0; i < 130; i++) {
+    h += (rnd() - 0.5) * 0.42;
+    x += Math.cos(h) * 9;
+    y += Math.sin(h) * 9;
+    pts.push([x, y]);
+  }
+  return { pts, offset: k * 2.1, w: 2 + (k % 3) };
+});
+
+function drawBackground(t, accentRGB = "252,76,2") {
+  bgCtx.fillStyle = "#08080C";
+  bgCtx.fillRect(0, 0, 1080, 1920);
+
+  const blobs = [
+    { x: 0.22 + Math.sin(t * 0.45) * 0.12, y: 0.24 + Math.cos(t * 0.35) * 0.08, r: 780, c: accentRGB, a: 0.24 },
+    { x: 0.78 + Math.cos(t * 0.4) * 0.1,  y: 0.52 + Math.sin(t * 0.5) * 0.1,  r: 720, c: "255,120,55", a: 0.15 },
+    { x: 0.45 + Math.sin(t * 0.3) * 0.1,  y: 0.86 + Math.cos(t * 0.4) * 0.06, r: 820, c: accentRGB, a: 0.18 },
+  ];
+  for (const b of blobs) {
+    const gx = b.x * 1080, gy = b.y * 1920;
+    const g = bgCtx.createRadialGradient(gx, gy, 0, gx, gy, b.r);
+    g.addColorStop(0, `rgba(${b.c},${b.a})`);
+    g.addColorStop(1, `rgba(${b.c},0)`);
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(0, 0, 1080, 1920);
+  }
+
+  // Moving subtle map grid
+  bgCtx.strokeStyle = "rgba(255,255,255,0.038)";
+  bgCtx.lineWidth = 1;
+  bgCtx.beginPath();
+  const shift = (t * 22) % 90;
+  for (let x = shift; x < 1080; x += 90) { bgCtx.moveTo(x, 0); bgCtx.lineTo(x, 1920); }
+  for (let y = shift; y < 1920; y += 90) { bgCtx.moveTo(0, y); bgCtx.lineTo(1080, y); }
+  bgCtx.stroke();
+
+  // Animated GPS traces
+  for (const r of BG_ROUTES) {
+    const cyc = ((t * 0.55 + r.offset) % 4.5) / 4.5;
+    const n = Math.min(r.pts.length, Math.floor(cyc * r.pts.length * 1.35));
+    const fade = cyc > 0.72 ? 1 - (cyc - 0.72) / 0.28 : Math.min(1, cyc * 5);
+    if (n < 2) continue;
+    bgCtx.lineCap = "round"; bgCtx.lineJoin = "round";
+    bgCtx.beginPath();
+    bgCtx.moveTo(r.pts[0][0], r.pts[0][1]);
+    for (let i = 1; i < n; i++) bgCtx.lineTo(r.pts[i][0], r.pts[i][1]);
+    bgCtx.strokeStyle = `rgba(${accentRGB},${(0.16 * fade).toFixed(3)})`;
+    bgCtx.lineWidth = r.w * 5;
+    bgCtx.stroke();
+    bgCtx.strokeStyle = `rgba(255,175,130,${(0.5 * fade).toFixed(3)})`;
+    bgCtx.lineWidth = r.w;
+    bgCtx.stroke();
+  }
+}
+
+// Pre-build reusable DOM subtrees
+const sc3FanWrap = document.getElementById("sc3-fan-wrap");
+["intro", "sports", "months"].forEach((kind, idx) => {
+  const fc = document.createElement("div");
+  fc.className = "fan-card";
+  fc.innerHTML = `<div class="inner"><div class="card-scaler">${makeCardHTML(kind, idx === 1 ? 1 : 0)}</div></div>`;
+  sc3FanWrap.appendChild(fc);
+});
+
+// Pre-build Scene 5 Theme Dock & all 5 themed summary cards
+const sc5Dock = document.getElementById("sc5-dock");
+sc5Dock.innerHTML = `<div class="td-head">🎨 ĐỔI THEME 1 CHẠM</div>` + THEMES.map((th, idx) => {
+  const sw = ["a", "b", "c", "d"].map(k => `<i style="background:${solid(th, k)}"></i>`).join("");
+  return `<div class="td-item" id="td-${idx}"><span class="td-sw">${sw}</span><span>${th.vi}</span></div>`;
+}).join("");
+
+// Pre-build Scene 6 CTA 5-card fan
+const ctaFan = document.getElementById("cta-fan");
+[
+  ["intro", 0, -22, 30, 48],
+  ["distance", 1, -11, 175, 16],
+  ["best", 2, 0, 322, 0],
+  ["rhythm", 3, 11, 468, 16],
+  ["fun", 0, 22, 610, 48],
+].forEach(([kind, th, rot, lx, ty]) => {
+  const mc = document.createElement("div");
+  mc.className = "mini-card";
+  mc.dataset.rot = rot; mc.dataset.lx = lx; mc.dataset.ty = ty;
+  mc.innerHTML = `<div class="inner"><div class="card-scaler">${makeCardHTML(kind, th)}</div></div>`;
+  animateCardDOM(mc.querySelector(".yc"), 3.0, 1);
+  ctaFan.appendChild(mc);
+});
+
+let TIMELINE = null;
+let curSc3Kind = "";
+let curSc4Kind = "";
+let curSc5Theme = -1;
+
+window.initTimeline = tl => {
+  TIMELINE = tl;
+  return true;
+};
+
+function renderCaption(t) {
+  const zone = document.getElementById("caption-zone");
+  if (!TIMELINE) return;
+  const c = TIMELINE.clauses.find(x => t >= x.start - 0.04 && t < x.end + 0.14);
+  if (!c) { zone.innerHTML = ""; return; }
+
+  const p = clamp((t - c.start) / Math.max(0.2, (c.end - c.start) * 0.92));
+  const popIn = easeOutBack(clamp((t - c.start + 0.04) / 0.18));
+  const words = c.words; // [{ text, style: "" | "hi" | "lime" }]
+  const weights = words.map(w => Math.max(2, w.text.length));
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+
+  const html = words.map(w => {
+    const w0 = acc / totalW;
+    acc += Math.max(2, w.text.length);
+    const w1 = acc / totalW;
+    const state = p >= w1 ? "spoken" : p >= w0 ? "active" : "";
+    const cls = ["cap-w", w.style || "", state].filter(Boolean).join(" ");
+    return `<span class="${cls}">${w.text}</span>`;
+  }).join("");
+
+  zone.innerHTML = `<div class="cap-box" style="transform:scale(${(0.88 + 0.12 * popIn).toFixed(3)})">${html}</div>`;
+}
+
+function showOnlyScene(num) {
+  for (let i = 1; i <= 6; i++) {
+    document.getElementById(`sc-${i}`).classList.toggle("active", i === num);
+  }
+}
+
+window.seekTo = t => {
+  if (!TIMELINE) return;
+  const scenes = TIMELINE.scenes;
+  const s1 = scenes[0], s2 = scenes[1], s3 = scenes[2], s4 = scenes[3], s5 = scenes[4], s6 = scenes[5];
+  const flash = document.getElementById("flash");
+  let flashVal = 0;
+
+  // Determine flash at major smash transitions
+  for (const cut of [s2.start, s3.start, s4.start, s5.start, s6.start]) {
+    const dt = Math.abs(t - cut);
+    if (dt < 0.14) flashVal = Math.max(flashVal, (1 - dt / 0.14) * 0.55);
+  }
+  flash.style.opacity = flashVal.toFixed(3);
+
+  const pillTxt = document.getElementById("top-pill-text");
+
+  // ---------------- SCENE 1: HOOK ----------------
+  if (t < s2.start) {
+    showOnlyScene(1);
+    drawBackground(t, "255,60,30");
+    pillTxt.textContent = "⚠️ NỖI ĐAU CUỐI NĂM CỦA RUNNER";
+
+    const lt = t - s1.start;
+    const c1bStart = TIMELINE.clauses[1].start;
+    const pwCard = document.getElementById("pw-card");
+    const veil = document.getElementById("pw-veil");
+    const stamp = document.getElementById("pw-stamp");
+
+    const zoom = 0.94 + 0.08 * easeOut(lt / 1.4);
+    let shakeX = 0, shakeY = 0;
+    if (t >= c1bStart && t < c1bStart + 0.32) {
+      const k = 1 - (t - c1bStart) / 0.32;
+      shakeX = Math.sin(t * 95) * 18 * k;
+      shakeY = Math.cos(t * 82) * 12 * k;
+    }
+    const lockP = easeOut((t - (c1bStart - 0.15)) / 0.28);
+    veil.style.opacity = lockP.toFixed(3);
+    document.getElementById("pw-lock-ic").style.transform = `scale(${(0.5 + 0.5 * easeOutBack(lockP)).toFixed(3)})`;
+
+    const stampStart = s2.start - 0.95;
+    if (t >= stampStart) {
+      const sp = easeOutBack((t - stampStart) / 0.22);
+      stamp.style.opacity = "1";
+      stamp.style.transform = `translate(-50%, -50%) rotate(-13deg) scale(${(1.6 - 0.6 * clamp(sp, 0, 1.15)).toFixed(3)})`;
+      if (t < stampStart + 0.2) {
+        shakeX += Math.sin(t * 120) * 14;
+      }
+    } else {
+      stamp.style.opacity = "0";
+    }
+    pwCard.style.transform = `translate(${shakeX.toFixed(1)}px, ${shakeY.toFixed(1)}px) scale(${zoom.toFixed(3)})`;
+  }
+
+  // ---------------- SCENE 2: DROP ZIP -> RUNRECAP ----------------
+  else if (t < s3.start) {
+    showOnlyScene(2);
+    drawBackground(t, "252,76,2");
+    pillTxt.textContent = "⚡ GIẢI PHÁP MIỄN PHÍ 100% · KHÔNG CẦN MUA PRO";
+
+    const lt = t - s2.start;
+    const dur = s2.end - s2.start;
+    const br = document.getElementById("br-card");
+    const enter = easeOutBack(lt / 0.35);
+    br.style.transform = `scale(${(0.86 + 0.14 * enter).toFixed(3)}) translateY(${((1 - clamp(enter)) * 60).toFixed(1)}px)`;
+
+    // Flying zip drops into dropzone during 0.15..1.15s
+    const zip = document.getElementById("zip-fly");
+    const dropT = 1.15;
+    if (lt < dropT) {
+      const zp = easeInOut((lt - 0.1) / (dropT - 0.1));
+      const zx = 500 - zp * 275;
+      const zy = 105 + zp * 315;
+      const sc = 1.08 - 0.18 * zp;
+      zip.style.display = "flex";
+      zip.style.left = `${zx.toFixed(1)}px`;
+      zip.style.top = `${zy.toFixed(1)}px`;
+      zip.style.transform = `rotate(${((1 - zp) * 11).toFixed(1)}deg) scale(${sc.toFixed(3)})`;
+      zip.style.opacity = "1";
+      document.getElementById("dz-idle").style.display = "block";
+      document.getElementById("dz-prog").style.display = "none";
+      document.getElementById("rr-dz").classList.remove("glow");
+    } else {
+      zip.style.display = "none";
+      document.getElementById("dz-idle").style.display = "none";
+      document.getElementById("dz-prog").style.display = "flex";
+      document.getElementById("rr-dz").classList.add("glow");
+      const pp = easeOut((lt - dropT) / Math.min(1.0, (dur - dropT) * 0.55));
+      document.getElementById("dz-fill").style.width = `${(pp * 100).toFixed(1)}%`;
+      document.getElementById("dz-status").textContent = pp < 0.96
+        ? `Đang đọc dữ liệu… ${Math.round(pp * 237)}/237 hoạt động`
+        : `✓ Đã đọc 237 hoạt động · Sẵn sàng!`;
+    }
+  }
+
+  // ---------------- SCENE 3: RAPID-FIRE REAL CARDS ----------------
+  else if (t < s4.start) {
+    showOnlyScene(3);
+    const c3a = TIMELINE.clauses[4], c3b = TIMELINE.clauses[5], c3c = TIMELINE.clauses[6];
+    const fanWrap = document.getElementById("sc3-fan-wrap");
+    const singleWrap = document.getElementById("sc3-single-wrap");
+    const host = document.getElementById("sc3-card-host");
+    const side = document.getElementById("sc3-side");
+    const phone = document.getElementById("sc3-phone");
+
+    if (t < c3b.start) {
+      // 3A: 3D Fan of 3 vibrant cards
+      drawBackground(t, "252,76,2");
+      pillTxt.textContent = "🔥 TỰ ĐỘNG DỰNG TRỌN BỘ 10 THẺ STORY 9:16";
+      fanWrap.style.display = "block";
+      singleWrap.style.display = "none";
+      const lt = t - s3.start;
+      const p = easeOutBack(lt / 0.45);
+      const specs = [
+        { x: 24,  y: 120, rot: -13, sc: 0.92 },
+        { x: 236, y: 58,  rot: 0,   sc: 1.02 },
+        { x: 446, y: 125, rot: 13,  sc: 0.92 },
+      ];
+      [...fanWrap.children].forEach((fc, i) => {
+        const sp = specs[i];
+        fc.style.left = `${(236 + (sp.x - 236) * clamp(p)).toFixed(1)}px`;
+        fc.style.top = `${sp.y}px`;
+        fc.style.zIndex = i === 1 ? "15" : "10";
+        fc.style.transform = `rotate(${(sp.rot * clamp(p)).toFixed(1)}deg) scale(${(sp.sc * (0.82 + 0.18 * clamp(p))).toFixed(3)})`;
+        animateCardDOM(fc.querySelector(".yc"), lt + i * 0.25, 2.2);
+      });
+    } else {
+      fanWrap.style.display = "none";
+      singleWrap.style.display = "block";
+      const mid3b = c3b.start + (c3b.end - c3b.start) * 0.48;
+
+      if (t < mid3b) {
+        // 3B part 1: Distance card (Ember)
+        drawBackground(t, "252,76,2");
+        pillTxt.textContent = "🏃 THẺ QUÃNG ĐƯỜNG & ĐỘ CAO LEO";
+        if (curSc3Kind !== "distance") {
+          curSc3Kind = "distance";
+          host.innerHTML = makeCardHTML("distance", 0);
+          side.innerHTML = `
+            <div class="callout orange"><div class="kicker">TỔNG QUÃNG ĐƯỜNG</div><div class="big">3.491 KM</div><div class="sub">Số đếm động mượt như Wrapped</div></div>
+            <div class="callout lime"><div class="kicker">TỔNG ĐỘ CAO LEO</div><div class="big">+25.223 M</div><div class="sub">Tự tổng hợp từ cả năm tập luyện</div></div>`;
+        }
+        const lt = t - c3b.start;
+        animateCardDOM(host.firstElementChild, lt, 2.6);
+        setBars(document.getElementById("sc3-bars"), 1, lt / (mid3b - c3b.start));
+        const pop = easeOutBack(lt / 0.28);
+        phone.style.setProperty("--glow", "rgba(252,76,2,0.38)");
+        phone.style.transform = `translateX(14px) rotateY(7deg) rotateX(2deg) scale(${(0.9 + 0.1 * clamp(pop)).toFixed(3)})`;
+      } else if (t < c3c.start) {
+        // 3B part 2: Best Route GPS Map (Neon!)
+        drawBackground(t, "255,79,216");
+        pillTxt.textContent = "🗺️ TỰ ĐỘNG VẼ BẢN ĐỒ CUNG ĐƯỜNG GPS";
+        if (curSc3Kind !== "best") {
+          curSc3Kind = "best";
+          host.innerHTML = makeCardHTML("best", 1);
+          side.innerHTML = `
+            <div class="callout pink"><div class="kicker">CUNG ĐƯỜNG DÀI NHẤT</div><div class="big">21,3 KM</div><div class="sub">Half Marathon Hà Nội · Pace 5:01</div></div>
+            <div class="callout lime"><div class="kicker">ĐỌC THẲNG FILE GPS</div><div class="big">FIT · GPX · TCX</div><div class="sub">Hiệu ứng tia sáng chạy theo đường đua</div></div>`;
+        }
+        const lt = t - mid3b;
+        animateCardDOM(host.firstElementChild, lt, 2.3);
+        setBars(document.getElementById("sc3-bars"), 6, lt / (c3c.start - mid3b));
+        const pop = easeOutBack(lt / 0.26);
+        phone.style.setProperty("--glow", "rgba(255,79,216,0.42)");
+        phone.style.transform = `translateX(14px) rotateY(-6deg) rotateX(2deg) scale(${(0.92 + 0.08 * clamp(pop)).toFixed(3)})`;
+      } else {
+        // 3C: 365-Day Calendar & Streak (Ocean)
+        drawBackground(t, "79,227,193");
+        pillTxt.textContent = "📅 HEATMAP 365 NGÀY & CHUỖI TẬP LIÊN TIẾP";
+        if (curSc3Kind !== "days") {
+          curSc3Kind = "days";
+          host.innerHTML = makeCardHTML("days", 2);
+          side.innerHTML = `
+            <div class="callout cyan"><div class="kicker">NGÀY RA ĐƯỜNG</div><div class="big">176 NGÀY</div><div class="sub">100% tuần trong năm đều xỏ giày</div></div>
+            <div class="callout lime"><div class="kicker">CHUỖI STREAK</div><div class="big">11 NGÀY LIỀN</div><div class="sub">Tự đổi múi giờ Việt Nam chuẩn xác</div></div>`;
+        }
+        const lt = t - c3c.start;
+        animateCardDOM(host.firstElementChild, lt, 2.4);
+        setBars(document.getElementById("sc3-bars"), 5, lt / (s4.start - c3c.start));
+        const pop = easeOutBack(lt / 0.28);
+        phone.style.setProperty("--glow", "rgba(79,227,193,0.38)");
+        phone.style.transform = `translateX(14px) rotateY(6deg) rotateX(2deg) scale(${(0.92 + 0.08 * clamp(pop)).toFixed(3)})`;
+      }
+    }
+  }
+
+  // ---------------- SCENE 4: VIRAL DIFFERENTIATOR (RHYTHM + PHO/VIETNAM) ----------------
+  else if (t < s5.start) {
+    showOnlyScene(4);
+    const c4c = TIMELINE.clauses[9];
+    const host = document.getElementById("sc4-card-host");
+    const side = document.getElementById("sc4-side");
+    const stks = document.getElementById("sc4-stickers");
+    const phone = document.getElementById("sc4-phone");
+
+    if (t < c4c.start) {
+      // 4A & 4B: Rhythm card (Sunset) — Chim sớm vs Cú đêm
+      drawBackground(t, "255,61,119");
+      pillTxt.textContent = "🌅 CHỈ SỐ ĐỘC LẠ MÀ STRAVA KHÔNG HỀ CÓ";
+      stks.style.display = "none";
+      side.style.display = "flex";
+      if (curSc4Kind !== "rhythm") {
+        curSc4Kind = "rhythm";
+        host.innerHTML = makeCardHTML("rhythm", 3);
+        side.innerHTML = `
+          <div class="callout orange"><div class="kicker">PHONG CÁCH TẬP</div><div class="big">CHIM SỚM</div><div class="sub">Biểu đồ đồng hồ sinh học 24 giờ</div></div>
+          <div class="callout lime"><div class="kicker">KỶ LUẬT BUỔI SÁNG</div><div class="big">84 BUỔI</div><div class="sub">Xỏ giày ra đường từ trước 6h sáng!</div></div>`;
+      }
+      const lt = t - s4.start;
+      animateCardDOM(host.firstElementChild, lt, 2.0);
+      setBars(document.getElementById("sc4-bars"), 7, lt / (c4c.start - s4.start));
+      phone.style.setProperty("--glow", "rgba(255,61,119,0.42)");
+      phone.style.transform = `translateX(12px) rotateY(7deg) rotateX(2deg)`;
+    } else {
+      // 4C: Fun Vietnamese Conversions (Phở, Xuyên Việt, Everest)
+      drawBackground(t, "252,76,2");
+      pillTxt.textContent = "🍜 QUY ĐỔI CỰC LẦY · ĐỐT BAO NHIÊU TÔ PHỞ?";
+      side.style.display = "none";
+      stks.style.display = "flex";
+      if (curSc4Kind !== "fun") {
+        curSc4Kind = "fun";
+        host.innerHTML = makeCardHTML("fun", 0);
+      }
+      const lt = t - c4c.start;
+      const dur = s5.start - c4c.start;
+      animateCardDOM(host.firstElementChild, lt, 2.2);
+      setBars(document.getElementById("sc4-bars"), 8, lt / dur);
+      phone.style.setProperty("--glow", "rgba(252,76,2,0.42)");
+      phone.style.transform = `translateX(-18px) scale(0.95) rotateY(9deg)`;
+
+      // Cascade pop the 3 giant hero stickers!
+      [0, 1, 2].forEach(i => {
+        const el = document.getElementById(`hstk-${i}`);
+        const sp = easeOutBack((lt - i * 0.34) / 0.3);
+        const vis = clamp((lt - i * 0.34) / 0.14);
+        const rot = [-2.5, 2.0, -1.5][i];
+        el.style.opacity = vis.toFixed(3);
+        el.style.transform = `rotate(${rot}deg) scale(${(0.55 + 0.45 * sp).toFixed(3)}) translateX(${((1 - vis) * 70).toFixed(1)}px)`;
+      });
+    }
+  }
+
+  // ---------------- SCENE 5: 5 THEMES + PHOTO + MP4 EXPORT ----------------
+  else if (t < s6.start) {
+    showOnlyScene(5);
+    const lt = t - s5.start;
+    const dur = s6.start - s5.start;
+    const c5b = TIMELINE.clauses[11];
+
+    // Cycle smoothly through all 5 themes across Scene 5A & settle on Ember/Neon
+    const themeIdx = Math.min(4, Math.floor(clamp(lt / Math.max(1.2, (c5b.start - s5.start) * 1.05)) * 5));
+    const accentList = ["252,76,2", "198,244,50", "79,227,193", "255,61,119", "220,220,220"];
+    drawBackground(t, accentList[themeIdx]);
+    pillTxt.textContent = "🎨 5 THEME MÀU · ẢNH CÁ NHÂN · XUẤT VIDEO MP4";
+
+    const host = document.getElementById("sc5-card-host");
+    if (curSc5Theme !== themeIdx) {
+      curSc5Theme = themeIdx;
+      host.innerHTML = makeCardHTML("summary", themeIdx, true);
+    }
+    animateCardDOM(host.firstElementChild, 2.5, 1.5);
+    setBars(document.getElementById("sc5-bars"), 9, lt / dur);
+
+    THEMES.forEach((_, idx) => {
+      document.getElementById(`td-${idx}`).classList.toggle("on", idx === themeIdx);
+    });
+
+    const expBox = document.getElementById("sc5-export");
+    if (t < c5b.start - 0.1) {
+      expBox.style.opacity = "0.35";
+      expBox.style.transform = "scale(0.95)";
+      document.getElementById("exp-bar").style.width = "35%";
+      document.getElementById("exp-pct").textContent = "MP4 9:16 + NHẠC NỀN";
+    } else {
+      const ep = easeOut((t - (c5b.start - 0.1)) / Math.max(0.8, (s6.start - c5b.start) * 0.65));
+      const pop = easeOutBack((t - (c5b.start - 0.1)) / 0.28);
+      expBox.style.opacity = "1";
+      expBox.style.transform = `scale(${(0.92 + 0.08 * pop).toFixed(3)})`;
+      document.getElementById("exp-bar").style.width = `${(ep * 100).toFixed(1)}%`;
+      document.getElementById("exp-pct").textContent = ep >= 0.97
+        ? "✓ ĐÃ TẢI MP4 9:16!"
+        : `ĐANG XUẤT MP4… ${Math.round(ep * 100)}%`;
+    }
+    document.getElementById("sc5-phone").style.transform = `translateX(10px) rotateY(6deg)`;
+  }
+
+  // ---------------- SCENE 6: CTA & SEAMLESS LOOP ----------------
+  else {
+    showOnlyScene(6);
+    drawBackground(t, "252,76,2");
+    pillTxt.textContent = "🚀 THỬ NGAY · MIỄN PHÍ 100% CHO CỘNG ĐỒNG CHẠY BỘ";
+
+    const lt = t - s6.start;
+    const fanP = easeOutBack(lt / 0.5);
+    [...ctaFan.children].forEach(mc => {
+      const rot = +mc.dataset.rot, lx = +mc.dataset.lx, ty = +mc.dataset.ty;
+      const floatY = Math.sin(lt * 3 + rot) * 6;
+      mc.style.left = `${(322 + (lx - 322) * clamp(fanP)).toFixed(1)}px`;
+      mc.style.top = `${(ty + floatY).toFixed(1)}px`;
+      mc.style.transform = `rotate(${(rot * clamp(fanP)).toFixed(1)}deg) scale(${(0.8 + 0.2 * clamp(fanP)).toFixed(3)})`;
+    });
+
+    const panel = document.getElementById("cta-panel");
+    const pPop = easeOutBack((lt - 0.08) / 0.38);
+    panel.style.transform = `scale(${(0.85 + 0.15 * clamp(pPop, 0, 1.08)).toFixed(3)}) translateY(${((1 - clamp(pPop)) * 50).toFixed(1)}px)`;
+
+    const pulse = 1 + 0.035 * Math.sin(lt * 7);
+    document.getElementById("cta-url").style.transform = `scale(${pulse.toFixed(3)})`;
+  }
+
+  renderCaption(t);
+};
+
+await document.fonts.ready;
+window.__STAGE_READY__ = true;
+</script>
+</body>
+</html>

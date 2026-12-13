@@ -8,6 +8,7 @@ import { demoData } from "./demo.js";
 import { STR, CARD, fill } from "./i18n.js";
 import { APP_NAME, DONATE, SITE_URL, MUSIC, CARD_SEC, TAIL_SEC } from "./config.js";
 import { renderGuide, soundToggle } from "./guide.js";
+import { track } from "./track.js";
 
 const $ = id => document.getElementById(id);
 const saved = k => localStorage.getItem("yr-" + k);
@@ -62,7 +63,7 @@ function applyLang() {
   if (st.data) { controls(); found(); }
 }
 document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
-  st.lang = b.dataset.lang; save("lang", st.lang);
+  st.lang = b.dataset.lang; save("lang", st.lang); track("ui-lang", { lang: st.lang });
   if (!saved("cardLang")) st.cardLang = st.lang;
   applyLang(); landingDemo(); if (st.data) draw(true);
 }));
@@ -94,12 +95,15 @@ async function open(file) {
     if (!data.activities.length) throw new Error("NO_ACTS");
     status("");
     showStudio(data);
+    track("zip-ok", { years: years(data.activities).length, sports: new Set(data.activities.map(a => a.group)).size });
   } catch (e) {
     console.error(e);
+    track("zip-error", { reason: ["NOT_ZIP", "NO_ACTS"].includes(e?.message) ? e.message : "other" });
     status(e?.message === "NOT_ZIP" ? t.errNotZip : e?.message === "NO_ACTS" ? t.errNoActs : t.errGeneric);
   }
 }
-$("sample").onclick = () => showStudio(demoData());
+document.querySelectorAll('a[href="#guide"]').forEach(a => a.addEventListener("click", () => track("guide-open")));
+$("sample").onclick = () => { showStudio(demoData()); track("sample"); };
 $("file").addEventListener("change", e => open(e.target.files[0]));
 
 const player = createStory($("player"), { duration: 6000, onChange: i => {
@@ -140,7 +144,7 @@ mus.addEventListener("timeupdate", () => {
   musUI();
 });
 mus.addEventListener("ended", () => { mus.currentTime = st.musStart; if (musWanted()) mus.play().catch(() => {}); });
-$("music").addEventListener("change", () => musSync(true));
+$("music").addEventListener("change", () => { musSync(true); if ($("music").checked) track("music-on"); });
 new ResizeObserver(() => musUI()).observe($("mtrack"));
 $("musstart").addEventListener("input", e => {
   st.musStart = +e.target.value; mus.src || (mus.src = MUSIC.src);
@@ -182,13 +186,13 @@ function controls() {
   const t = T();
   const ys = years(st.data.activities);
   $("year").innerHTML = ys.map(y => `<option${y === st.year ? " selected" : ""}>${y}</option>`).join("");
-  radio($("themes"), THEMES.map((_, i) => i), st.theme, v => { st.theme = v; save("theme", THEMES[v].id); draw(true); }, (b, v) => {
+  radio($("themes"), THEMES.map((_, i) => i), st.theme, v => { st.theme = v; save("theme", THEMES[v].id); draw(true); track("theme", { theme: THEMES[v].id }); }, (b, v) => {
     const th = THEMES[v];
     b.innerHTML = `<span class="sw">${["a", "b", "c", "d"].map(k => `<i style="background:${solid(th, k)}"></i>`).join("")}</span>${th[st.lang] || th.en}`;
   });
   document.querySelectorAll("#cardlang button").forEach(b => {
     b.setAttribute("aria-checked", String(b.dataset.v === st.cardLang));
-    b.onclick = () => { st.cardLang = b.dataset.v; save("cardLang", st.cardLang); document.querySelectorAll("#cardlang button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(true); };
+    b.onclick = () => { st.cardLang = b.dataset.v; save("cardLang", st.cardLang); track("card-lang", { lang: st.cardLang }); document.querySelectorAll("#cardlang button").forEach(x => x.setAttribute("aria-checked", String(x === b))); draw(true); };
   });
   const groups = ["All", ...new Set(st.data.activities.filter(a => a.date.getFullYear() === st.year).map(a => a.group))];
   if (!groups.includes(st.sport)) st.sport = "All";
@@ -214,6 +218,7 @@ $("ph").onchange = async e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
   try { st.photo = await loadPhoto(f); } catch { $("rstatus").textContent = T().photoBad; return; }
+  track("photo-add");
   photoUI(); await draw(true); player.go(st.cards.length - 1);
 };
 $("phdel").onclick = async () => { st.photo = ""; photoUI(); await draw(true); };
@@ -258,11 +263,12 @@ async function png(html) {
   return blob;
 }
 function dl(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-$("saveone").onclick = async () => { const i = player.index, c = st.cards[i]; dl(await png(c.html), `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}.png`); };
+$("saveone").onclick = async () => { const i = player.index, c = st.cards[i]; dl(await png(c.html), `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}.png`); track("png-one", { theme: THEMES[st.theme].id, card: c.kind }); };
 $("saveall").onclick = async () => {
   $("saveall").disabled = true;
   for (const [i, c] of st.cards.entries()) { dl(await png(c.html), `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}.png`); await new Promise(r => setTimeout(r, 350)); }
   $("saveall").disabled = false;
+  track("png-all", { theme: THEMES[st.theme].id });
 };
 // On phones, offer the system share sheet (Instagram, TikTok, Zalo…) for the finished video.
 // It needs a fresh tap, so it is a button rather than an automatic call.
@@ -273,13 +279,13 @@ function shareable(out) {
 function offerShare(out) {
   const file = shareable(out), btn = $("share");
   btn.hidden = !file;
-  btn.onclick = file ? () => navigator.share({ files: [file] }).catch(() => {}) : null;
+  btn.onclick = file ? () => { track("share-video"); navigator.share({ files: [file] }).catch(() => {}); } : null;
 }
 /* popup after a successful video download: next steps */
 function showDone(out) {
   const m = $("done"), file = shareable(out);
   $("dshare").hidden = !file;
-  $("dshare").onclick = file ? () => navigator.share({ files: [file] }).catch(() => {}) : null;
+  $("dshare").onclick = file ? () => { track("share-video"); navigator.share({ files: [file] }).catch(() => {}); } : null;
   $("ddonate").hidden = !DONATE?.qr;
   m.hidden = false; requestAnimationFrame(() => m.classList.add("in"));
   player.pause(true);
@@ -295,28 +301,32 @@ addEventListener("keydown", e => { if (e.key === "Escape") hideDone(); });
 $("dimgs").onclick = () => { hideDone(); $("saveall").click(); };
 $("dsite").onclick = async e => {
   const url = SITE_URL ? "https://" + SITE_URL + "/" : location.href.split("#")[0];
+  track("share-site");
   if (navigator.share && matchMedia("(pointer:coarse)").matches) return navigator.share({ title: document.title, url }).catch(() => {});
   const btn = e.currentTarget;
   try { await navigator.clipboard.writeText(url); btn.textContent = T().doneCopied; setTimeout(() => ($("dsite").textContent = T().doneSite), 1800); } catch { prompt("", url); }
 };
-$("ddonate").onclick = () => { hideDone(); $("donate").scrollIntoView({ behavior: "smooth" }); };
+$("ddonate").onclick = () => { track("donate-click"); hideDone(); $("donate").scrollIntoView({ behavior: "smooth" }); };
 $("dagain").onclick = () => { hideDone(); $("themes").scrollIntoView({ behavior: "smooth", block: "center" }); };
 let busy = false;
 async function video(cards, name) {
   if (busy) return;
   let done = null;
   const t = T(), btns = [$("mkvideo"), $("vidone")], bar = $("vprog");
+  const t0 = performance.now();
   busy = true; btns.forEach(b => (b.disabled = true)); $("share").hidden = true; bar.hidden = false; player.pause(true);
   const prog = p => { bar.firstElementChild.style.width = (p * 100).toFixed(1) + "%"; $("rstatus").textContent = fill(T().videoMaking, { p: Math.round(p * 100) }); };
   try {
     const { makeVideo } = await import("./video.js");
     const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, musicStart: st.musStart, name, onProgress: prog });
     $("rstatus").textContent = out.noMusic ? t.videoNoMusic : t.videoDone;
+    track("video-ok", { type: cards.length > 1 ? "full" : "one", theme: THEMES[st.theme].id, music: $("music").checked && !out.noMusic, seconds: Math.round((performance.now() - t0) / 1000) });
     offerShare(out);
     done = out;
   } catch (e) {
     console.error(e);
     $("rstatus").textContent = t.videoFail;
+    track("video-fail", { type: cards.length > 1 ? "full" : "one", reason: String(e?.message || e).slice(0, 40) });
   } finally {
     busy = false; btns.forEach(b => (b.disabled = false)); setTimeout(() => (bar.hidden = true), 1500); player.pause(false);
     if (done) setTimeout(() => showDone(done), 400);

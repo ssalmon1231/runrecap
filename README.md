@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://runrecap2026.vercel.app/"><b>👉 Dùng thử: runrecap2026.vercel.app</b></a>
+  <a href="https://runrecap.site/"><b>👉 Dùng thử: runrecap.site</b></a>
   &nbsp;·&nbsp;
   <a href="#english">English</a>
 </p>
@@ -43,7 +43,7 @@
 
 ## Quyền riêng tư
 
-Toàn bộ việc đọc file và dựng thẻ diễn ra **trong trình duyệt của bạn**. File zip, ảnh và dữ liệu hoạt động không được tải lên máy chủ nào, và web không lưu lại gì sau khi bạn đóng tab. Web chỉ dùng Vercel Web Analytics và Speed Insights để đếm lượt xem ẩn danh, không dùng cookie. Chi tiết ở [privacy.html](privacy.html).
+Toàn bộ việc đọc file và dựng thẻ diễn ra **trong trình duyệt của bạn**. File zip, ảnh và dữ liệu hoạt động không được tải lên máy chủ nào, và web không lưu lại gì sau khi bạn đóng tab. Web chỉ dùng Vercel Web Analytics, Speed Insights và Umami để đếm ẩn danh lượt xem và số lần các nút chính được bấm (chỉ tên hành động và vài thông tin chung như bộ màu), không dùng cookie. Chi tiết ở [privacy.html](privacy.html).
 
 ## Lấy file export
 
@@ -51,7 +51,7 @@ Toàn bộ việc đọc file và dựng thẻ diễn ra **trong trình duyệt 
 2. Vào **Settings → My Account**, hoặc mở thẳng `https://www.strava.com/account`.
 3. Kéo xuống gần cuối trang, ở mục **Download your account** bấm **Get Started**, rồi **Request Your Archive**.
 4. Chờ email (thường vài phút đến vài giờ) và tải file zip về.
-5. Mở [RunRecap](https://runrecap2026.vercel.app/) và thả file zip vào.
+5. Mở [RunRecap](https://runrecap.site/) và thả file zip vào.
 
 Nếu máy đã giải nén file zip, bạn có thể chọn riêng file `activities.csv`.
 
@@ -108,6 +108,7 @@ File `.vercelignore` đã loại `tools/`, `docs/` và `README.md` khỏi bản 
 | `story.js` | Trình chiếu story |
 | `video.js` | Xuất video bằng WebCodecs + mp4-muxer, dự phòng bằng MediaRecorder |
 | `music/` | Nhạc nền cho video xuất ra |
+| `track.js` | Đếm ẩn danh các hành động chính bằng Umami |
 | `themes.js` | 5 theme màu |
 | `i18n.js` | Chữ tiếng Việt và tiếng Anh |
 | `app.js` | Giao diện chính |
@@ -126,7 +127,7 @@ RunRecap là dự án cá nhân, không liên kết và không được Strava, 
 
 **RunRecap** turns your Strava account export into 10 animated year-in-review story cards and a 9:16 MP4 video. It runs entirely in your browser, so your zip file, photos and activities never leave your device.
 
-- **Try it:** https://runrecap2026.vercel.app/
+- **Try it:** https://runrecap.site/
 - **Get your export:** on strava.com, go to Settings → My Account → Download your account → Get Started → Request Your Archive, then download the zip from the email.
 - **Run locally:** `python3 -m http.server 8765`, then open http://localhost:8765. No build step.
 - **Fake test data:** `node tools/make_fake_export.mjs test.zip en`
