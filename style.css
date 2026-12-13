@@ -218,6 +218,20 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
 .guide{padding:90px 24px 60px;scroll-margin-top:70px}
 .g-head{text-align:center;max-width:720px;margin:0 auto 50px}
 .g-head p{color:#C8C8C8;font-size:18px;line-height:1.6;margin:16px 0 0}
+.g-vid{max-width:960px;margin:0 auto 26px}
+.g-vid h3{font-size:26px;font-weight:800;margin:0 0 14px;text-align:center}
+.g-vbox{border-radius:20px;overflow:hidden;background:#16100d;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.g-vbox video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#16100d}
+.g-vsteps{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.g-vsteps button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:8px;align-items:flex-start;width:100%;height:100%;padding:10px 12px;border-radius:14px;background:rgba(23,23,23,.72);border:1px solid var(--line);color:#BDBDBD;font-size:13px;line-height:1.4;transition:background .2s,color .2s,border-color .2s}
+.g-vsteps button span{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#2a2a2a;color:#fff;font:800 13px/1 "Barlow Condensed",sans-serif}
+.g-vsteps button:hover{color:#fff;border-color:rgba(255,122,61,.5)}
+.g-vsteps button:focus-visible{outline:2px solid var(--o2);outline-offset:2px}
+.g-vsteps button.on{color:#fff;background:rgba(252,76,2,.16);border-color:var(--o)}
+.g-vsteps button.on span{background:var(--o)}
+.g-vnote{color:#9a9a9a;font-size:13px;text-align:center;margin:12px 0 0}
+.g-or{text-align:center;color:#C8C8C8;font-weight:700;font-size:18px;margin:44px 0 26px}
+@media (max-width:960px){.g-vsteps{grid-template-columns:1fr;gap:6px}.g-vsteps button{padding:9px 12px;font-size:14px;align-items:center}}
 .g-steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:28px}
 .g-step{display:grid;grid-template-columns:1fr 1.15fr;gap:40px;align-items:center;background:rgba(23,23,23,.72);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:30px;padding:34px}
 .g-step:nth-child(even) .g-txt{order:2}
@@ -331,6 +345,9 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
   .tile h3{font-size:30px;margin:12px 0 8px}
   .tile p{font-size:15px}
   .guide{padding:50px 18px 30px}
+  .g-vid h3{font-size:21px}
+  .g-vbox{border-radius:14px}
+  .g-or{margin:34px 0 20px;font-size:16px}
   .dropsec{padding:10px 18px 50px}
   .drop{padding:46px 20px;border-radius:28px}
   .donate{margin:10px auto 40px;padding:0 18px}

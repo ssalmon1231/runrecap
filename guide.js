@@ -46,6 +46,13 @@ export function renderGuide(el, t) {
   const m = mocks(t);
   el.innerHTML = `
 <div class="g-head"><h2>${t.guideTitle}</h2><p>${t.guideSub}</p></div>
+<div class="g-vid">
+<h3>${t.guideVid}</h3>
+<div class="g-vbox"><video src="img/guide.mp4" poster="img/guide.jpg" width="1280" height="720" controls muted playsinline preload="metadata" aria-label="${t.guideVid}"></video></div>
+<ol class="g-vsteps">${t.guideVidSteps.map((s, i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${s}</button></li>`).join("")}</ol>
+<p class="g-vnote">${t.guideVidNote}</p>
+</div>
+<p class="g-or">${t.guideOr}</p>
 <ol class="g-steps">${t.guide.map(([h, p], i) => `
 <li class="g-step">
 <div class="g-txt"><span class="g-n">${i + 1}</span><h3>${h}</h3><p>${p}</p>
@@ -54,7 +61,35 @@ ${i === 4 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
 </div>
 <div class="g-ill" aria-hidden="true">${m[i]}</div>
 </li>`).join("")}</ol>`;
+  wireVideo(el);
   // Play each illustration's animation when it scrolls into view.
   const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("live", e.isIntersecting)), { threshold: .35 });
   el.querySelectorAll(".g-step").forEach(s => io.observe(s));
+}
+
+// Start time (s) of each step in img/guide.mp4.
+const VSTEPS = [0, 5.2, 10.5, 14.2, 19.5];
+
+function wireVideo(el) {
+  const v = el.querySelector(".g-vbox video"), bs = [...el.querySelectorAll(".g-vsteps button")];
+  if (!v) return;
+  const mark = () => {
+    let k = 0;
+    VSTEPS.forEach((s, i) => { if (v.currentTime >= s - .05) k = i; });
+    bs.forEach((b, i) => { b.classList.toggle("on", i === k); b.setAttribute("aria-current", i === k ? "step" : "false"); });
+  };
+  v.addEventListener("timeupdate", mark);
+  v.addEventListener("seeked", mark);
+  bs.forEach((b, i) => b.addEventListener("click", () => {
+    v.currentTime = VSTEPS[i] + .05;
+    v.play().catch(() => {});
+  }));
+  mark();
+  // Autoplay (muted) the first time it scrolls into view; pause when it leaves.
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let started = false;
+  new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting && !started) { started = true; v.play().catch(() => {}); }
+    else if (!e.isIntersecting && !v.paused) v.pause();
+  }), { threshold: .6 }).observe(v);
 }
