@@ -33,6 +33,8 @@ export function createStory(root, { duration = 6000, loop = false, onChange = ()
     fr.innerHTML = cards[i].html;
     fr.style.transform = `scale(${root.clientWidth / 1080})`;
     frames.append(fr);
+    // never leave a card half revealed (background tab, slow phone): finish the reveal by itself
+    if (fr.classList.contains("enter")) { const end = () => fr.classList.remove("enter"); fr.addEventListener("animationend", e => e.target === fr && end()); setTimeout(end, 900); }
     const card = fr.firstElementChild;
     void card.offsetWidth;
     card.classList.add("play");

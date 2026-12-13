@@ -68,8 +68,12 @@ document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
 
 /* ---------- landing demo ---------- */
 const demo = demoData();
-const demoStory = createStory($("demo"), { duration: 4200, loop: true });
+// The landing page shows a recorded demo video. Respect "reduce motion": no autoplay, show controls instead.
+const dv = $("demovid");
+if (dv && matchMedia("(prefers-reduced-motion: reduce)").matches) { dv.removeAttribute("autoplay"); dv.pause(); dv.controls = true; }
+const demoStory = $("demo") ? createStory($("demo"), { duration: 4200, loop: true }) : null;
 function landingDemo() {
+  if (!demoStory) return;
   const s = yearStats(demo.activities, new Date().getFullYear());
   demoStory.set(buildCards(s, demo.firstName, demo.routes));
   const u = units(false, st.cardLang), c = CARD[st.cardLang];
@@ -114,6 +118,7 @@ function showStudio(data) {
   const ys = years(data.activities), now = new Date().getFullYear();
   st.year = ys.includes(now) ? now : ys[0]; st.sport = "All";
   $("nm").value = st.name;
+  dv?.pause();
   $("landing").hidden = true; $("recap").hidden = false; $("again").hidden = false; $("navguide").hidden = true;
   scrollTo(0, 0);
   controls(); found();
@@ -278,7 +283,7 @@ $("mkvideo").onclick = () => video(st.cards, fileBase());
 $("vidone").onclick = () => { const i = player.index, c = st.cards[i]; video([c], `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}`); };
 
 /* ---------- navigation, drag and drop ---------- */
-const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); status(""); $("file").value = ""; };
+const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); if (dv?.autoplay) dv.play().catch(() => {}); status(""); $("file").value = ""; };
 $("again").onclick = back; $("home").onclick = back;
 let depth = 0;
 const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");

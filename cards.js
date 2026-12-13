@@ -1,7 +1,7 @@
 // Recap cards: 1080 x 1920 story frames rendered as HTML.
 // Elements carry data-a="n" (the step they appear on when the story plays or the video is made)
 // and numbers carry data-count so the story can count them up.
-import { APP_NAME, SITE_URL } from "./config.js";
+import { APP_NAME } from "./config.js";
 import { CARD, fill } from "./i18n.js";
 import { slotStyle } from "./themes.js";
 
@@ -46,13 +46,44 @@ const SHAPES = {
   summary: svg(`<circle class="pulse" cx="540" cy="2100" r="880" ${SH}/>`),
 };
 
+/* ---------- background atmosphere: soft light, a texture per theme, film grain ---------- */
+// Glow positions per card [x%, y%, size px] so each card feels different. Everything here sits under the content.
+const GLOW = {
+  intro: [[85, 12, 900], [8, 78, 700]], distance: [[15, 20, 800], [92, 88, 900]], time: [[50, 50, 1100], [90, 8, 500]],
+  sports: [[10, 85, 900], [95, 30, 600]], months: [[80, 15, 800], [20, 60, 700]], days: [[90, 90, 900], [5, 20, 600]],
+  best: [[15, 90, 800], [85, 45, 700]], rhythm: [[20, 25, 700], [80, 85, 900]], fun: [[50, 40, 1000], [10, 95, 600]], summary: [[50, 0, 1100], [95, 75, 600]],
+};
+let seed = 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const TEX = {
+  // rising embers
+  // warm bokeh rising, with a few sharp sparks kept in the side margins so they never sit beside text
+  ember: () => { seed = 11; return `<g class="fx-rise">${Array.from({ length: 16 }, () => `<circle cx="${(rnd() * 1080).toFixed(0)}" cy="${(250 + rnd() * 1700).toFixed(0)}" r="${(22 + rnd() * 50).toFixed(0)}" style="fill:var(--tx)" opacity="${(.07 + rnd() * .11).toFixed(2)}"/>`).join("")}${Array.from({ length: 14 }, (_, k) => `<circle cx="${(k % 2 ? 1010 + rnd() * 55 : 15 + rnd() * 55).toFixed(0)}" cy="${(300 + rnd() * 1500).toFixed(0)}" r="${(3 + rnd() * 5).toFixed(1)}" style="fill:var(--tx)" opacity="${(.35 + rnd() * .4).toFixed(2)}"/>`).join("")}</g>`; },
+  // perspective grid fading into the horizon
+  neon: () => `<g style="stroke:var(--fg);stroke-width:2;fill:none" opacity=".16">${Array.from({ length: 9 }, (_, i) => { const y = 1380 + Math.pow(i / 8, 1.8) * 560; return `<path d="M0 ${y.toFixed(0)}H1080" opacity="${(.3 + i * .09).toFixed(2)}"/>`; }).join("")}${Array.from({ length: 15 }, (_, i) => `<path d="M${540 + (i - 7) * 40} 1380 L${540 + (i - 7) * 260} 1920"/>`).join("")}</g>`,
+  // layered swell lines
+  ocean: () => `<g class="fx-sway" style="stroke:var(--fg);fill:none" opacity=".13">${Array.from({ length: 9 }, (_, i) => { const y = 1500 + i * 52, a = 26 + i * 3; return `<path d="M-60 ${y} C 120 ${y - a}, 300 ${y + a}, 480 ${y} S 840 ${y - a}, 1140 ${y}" stroke-width="${(5 - i * .35).toFixed(1)}"/>`; }).join("")}</g>`,
+  // sun rays from the top corner
+  sunset: () => `<g class="fx-rays" style="transform-origin:1080px 0;fill:var(--fg)" opacity=".07">${Array.from({ length: 14 }, (_, i) => { const a = (90 + i * 13) * Math.PI / 180, b = a + .07; return `<path d="M1080 0 L${(1080 + Math.cos(a) * 2600).toFixed(0)} ${(Math.sin(a) * 2600).toFixed(0)} L${(1080 + Math.cos(b) * 2600).toFixed(0)} ${(Math.sin(b) * 2600).toFixed(0)}Z"/>`; }).join("")}</g>`,
+  // halftone dots growing toward one corner
+  mono: () => `<g style="fill:var(--fg)" opacity=".1">${Array.from({ length: 14 }, (_, r) => Array.from({ length: 10 }, (_, c) => { const k = (r + c) / 22; return k < .5 ? "" : `<circle cx="${60 + c * 110 + (r % 2) * 55}" cy="${640 + r * 92}" r="${(k * 22).toFixed(1)}"/>`; }).join("")).join("")}</g>`,
+};
+// Texture colour: the accent when it is a real colour, otherwise the text colour.
+const sat = hex => { const m = /^#([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return 0; const v = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16) / 255), mx = Math.max(...v), mn = Math.min(...v); return mx === mn ? 0 : (mx - mn) / (1 - Math.abs(mx + mn - 1)); };
+function fx(kind, theme) {
+  const [[x1, y1, s1], [x2, y2, s2]] = GLOW[kind], sl = theme[SLOT[kind]];
+  const tint = sat(sl.ac) > .3 ? "var(--ac)" : "var(--fg)";
+  const orb = (x, y, s, c, a) => `<i class="fx-orb" style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;background:radial-gradient(circle,color-mix(in srgb,${c} ${a}%,transparent) 0%,transparent 68%)"></i>`;
+  return `<div class="yc-fx" aria-hidden="true" style="--tx:${tint}">${orb(x1, y1, s1, "var(--sh)", 85)}${orb(x2, y2, s2, "var(--ac)", 28)}<svg viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice">${(TEX[theme.id] || TEX.ember)()}</svg><i class="fx-grain"></i><i class="fx-vig"></i></div>`;
+}
+
 const MARK = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="13" style="fill:var(--fg)"/><rect x="4.5" y="4.5" width="55" height="55" rx="9.5" fill="none" style="stroke:var(--bs)" stroke-width="1.6" opacity=".9"/><path d="M12 17.5h40M12 46.5h40" style="stroke:var(--bs)" stroke-width="1.1" opacity=".6"/><path transform="translate(16.32 -4.80) scale(1.15)" style="fill:var(--bs)" d="M17.27 33.53V40.51L19.84 40.91V42H10.19V40.91L12.56 40.51V23.48L10 23.09V22H19.56Q23.97 22 26.15 23.36Q28.32 24.71 28.32 27.59Q28.32 31.89 24.3 33.11L29.64 40.51L31.8 40.91V42H25.33L19.75 33.53ZM23.67 27.62Q23.67 25.39 22.75 24.51Q21.82 23.64 19.36 23.64H17.27V31.89H19.44Q21.73 31.89 22.7 30.93Q23.67 29.98 23.67 27.62Z"/><path transform="translate(-0.39 -4.80) scale(1.15)" style="fill:var(--bs);stroke:var(--fg)" stroke-width="1.91" stroke-linejoin="round" paint-order="stroke" d="M17.27 33.53V40.51L19.84 40.91V42H10.19V40.91L12.56 40.51V23.48L10 23.09V22H19.56Q23.97 22 26.15 23.36Q28.32 24.71 28.32 27.59Q28.32 31.89 24.3 33.11L29.64 40.51L31.8 40.91V42H25.33L19.75 33.53ZM23.67 27.62Q23.67 25.39 22.75 24.51Q21.82 23.64 19.36 23.64H17.27V31.89H19.44Q21.73 31.89 22.7 30.93Q23.67 29.98 23.67 27.62Z"/></svg>`;
 
 function frame(kind, o, body) {
   return `<div class="yc yc-${kind}" lang="${o.lang}" data-loc="${o.u.loc}" style="${slotStyle(o.theme, SLOT[kind])}">
+${fx(kind, o.theme)}
 ${SHAPES[kind]}
 <div class="yc-body">${body}</div>
-<div class="yc-brand">${MARK}${esc(APP_NAME)}${SITE_URL ? `<span class="url">${esc(SITE_URL)}</span>` : ""}</div>
+<div class="yc-brand">${MARK}${esc(APP_NAME)}</div>
 </div>`;
 }
 const fit = (str, max, perChar) => Math.min(max, Math.floor(perChar / Math.max(1, String(str).length)));

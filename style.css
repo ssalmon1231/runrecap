@@ -51,6 +51,8 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
 
 /* phone + story */
 .showcase{position:relative;margin-top:50px;width:100%;display:flex;justify-content:center;padding:20px 0 40px}
+.demovid{margin:0;width:min(960px,100%);border-radius:20px;overflow:hidden;background:#16100d;border:1px solid rgba(255,255,255,.08);box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 80px rgba(252,76,2,.18)}
+.demovid video{display:block;width:100%;height:auto;aspect-ratio:16/9}
 .phone{position:relative;width:min(340px,82vw);border-radius:42px;padding:10px;background:linear-gradient(145deg,#2a2a2a,#0b0b0b);box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08),0 0 80px rgba(252,76,2,.18)}
 .phone.big{width:min(420px,100%)}
 .story{position:relative;width:100%;aspect-ratio:9/16;border-radius:33px;overflow:hidden;background:#000;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -322,6 +324,7 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
   .cta{flex-direction:column;align-items:stretch;width:100%;max-width:360px}
   .cta .btn{width:100%}
   .showcase{margin-top:24px;padding:10px 0 10px}
+  .demovid{border-radius:14px}
   .feats{padding:30px 18px}
   .bento{gap:12px}
   .tile{padding:22px;min-height:0;border-radius:22px}
