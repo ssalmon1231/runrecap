@@ -143,11 +143,11 @@ export function parseDates(values, englishHeader = false) {
 
 const GROUPS = [
   ["Swim", /swim|\bboi\b|bơi|nata|schwimm|nuot|zwem|плав|水泳|游泳|수영/],
-  ["Ride", /ride|bike|cycl|dap xe|xe dap|velo|\brad|cicl|bici|fiets|вело|サイクリング|ライド|骑行|자전거|라이드/],
-  ["Hike", /hike|leo nui|di bo duong dai|randonn|wander|sender|escursion|trekk|поход|ハイキング|徒步|하이킹/],
+  ["Ride", /ride|bike|biking|cycl|dap xe|xe dap|velo|\brad|cicl|bici|fiets|вело|サイクリング|ライド|骑行|자전거|라이드/],
+  ["Hike", /hike|leo nui(?! da)|di bo duong dai|randonn|wander|sender|escursion|trekk|поход|ハイキング|徒步|하이킹/],
   ["Walk", /walk|di bo|marche|spazier|gehen|caminat|caminhad|camminat|wandel|ходьб|ウォーキング|步行|걷기/],
   ["Run", /run|chay|course|lauf|carrera|corrida|corsa|hardloop|бег|ラン|跑|달리기|러닝/],
-  ["Workout", /workout|weight|yoga|gym|crossfit|hiit|pilates|training|tap luyen|tap ta|\bta\b|elliptical|stair|cau thang|rowing|cheo|elliptical/],
+  ["Workout", /workout|weight|yoga|gym|crossfit|hiit|pilates|training|tap luyen|tap ta|\bta\b|elliptical|stair|cau thang|rowing|cheo thuyen|rudern|elip|crosstrainer|climb|kletter|escalad|leo nui da/],
 ];
 export function groupOf(type) {
   const t = strip(String(type || ""));

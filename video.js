@@ -13,16 +13,35 @@ async function renderLayers(host, html) {
   await document.fonts.ready;
   const opts = { width: W, height: H, pixelRatio: 1, cacheBust: false };
   node.classList.add("layer-bg");
+  // Safari (and every iPhone browser) can leave fonts or photos out of the first render: render once to warm up.
+  if (/Apple/.test(navigator.vendor)) await htmlToImage.toCanvas(node, opts).then(c => (c.width = c.height = 0)).catch(() => {});
   const bg = await htmlToImage.toCanvas(node, opts);
   node.classList.remove("layer-bg");
   const steps = Math.max(0, ...[...node.querySelectorAll("[data-a]")].map(e => +e.dataset.a));
   const fg = [];
   for (let s = 1; s <= steps; s++) {
     node.className = node.className.replace(/\s*(layer-fg|s\d)/g, "") + ` layer-fg s${s}`;
-    fg.push(await htmlToImage.toCanvas(node, { ...opts, backgroundColor: "transparent" }));
+    fg.push(crop(await htmlToImage.toCanvas(node, { ...opts, backgroundColor: "transparent" })));
   }
   host.innerHTML = "";
   return { bg, fg };
+}
+
+// Keep only the painted part of a transparent layer. Ten cards of full-size layers would need
+// ~400 MB of canvas memory, which is more than iPhone Safari allows.
+function crop(cv) {
+  const w = cv.width, h = cv.height, a = cv.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    const row = y * w * 4;
+    for (let x = 0; x < w; x++) if (a[row + x * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+  }
+  if (x1 < 0) { cv.width = cv.height = 0; return null; }
+  const out = document.createElement("canvas"); out.width = x1 - x0 + 1; out.height = y1 - y0 + 1;
+  out.getContext("2d").drawImage(cv, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  out.x = x0; out.y = y0;
+  cv.width = cv.height = 0;
+  return out;
 }
 
 function drawCard(ctx, L, t) {
@@ -38,7 +57,7 @@ function drawCard(ctx, L, t) {
     ctx.save();
     ctx.globalAlpha = p;
     ctx.translate(0, (1 - p) * 90);
-    ctx.drawImage(img, 0, 0);
+    if (img) ctx.drawImage(img, img.x, img.y);
     ctx.restore();
   });
 }
@@ -183,7 +202,7 @@ export async function makeVideo({ cards, host, music = true, name = "recap", onP
     onProgress(1);
     const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
     download(blob, name + ".mp4");
-    return { blob, name: name + ".mp4" };
+    return { blob, name: name + ".mp4", noMusic: !!audio && !acodec };
   }
 
   // Fallback: record the canvas in real time.

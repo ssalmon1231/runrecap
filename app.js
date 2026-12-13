@@ -202,7 +202,10 @@ const fileBase = () => `${APP_NAME.toLowerCase()}-${st.year}`;
 async function png(html) {
   const host = $("render"); host.innerHTML = html;
   await document.fonts.ready;
-  const blob = await htmlToImage.toBlob(host.firstElementChild, { width: 1080, height: 1920, pixelRatio: 1 });
+  const o = { width: 1080, height: 1920, pixelRatio: 1 };
+  // Safari (and every iPhone browser) can leave fonts or photos out of the first render: render once to warm up.
+  if (/Apple/.test(navigator.vendor)) await htmlToImage.toCanvas(host.firstElementChild, o).then(c => (c.width = c.height = 0)).catch(() => {});
+  const blob = await htmlToImage.toBlob(host.firstElementChild, o);
   host.innerHTML = "";
   return blob;
 }
@@ -260,7 +263,7 @@ async function video(cards, name) {
   try {
     const { makeVideo } = await import("./video.js");
     const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, name, onProgress: prog });
-    $("rstatus").textContent = t.videoDone;
+    $("rstatus").textContent = out.noMusic ? t.videoNoMusic : t.videoDone;
     offerShare(out);
     done = out;
   } catch (e) {
@@ -275,7 +278,7 @@ $("mkvideo").onclick = () => video(st.cards, fileBase());
 $("vidone").onclick = () => { const i = player.index, c = st.cards[i]; video([c], `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}`); };
 
 /* ---------- navigation, drag and drop ---------- */
-const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; status(""); $("file").value = ""; };
+const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); status(""); $("file").value = ""; };
 $("again").onclick = back; $("home").onclick = back;
 let depth = 0;
 const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");

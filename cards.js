@@ -18,7 +18,7 @@ export function units(mi, lang) {
     e: m => mi ? n(m * 3.28084) : n(m),
     eu: mi ? "ft" : "m",
     h: s => { const h = s / 3600; return n(h, h >= 100 ? 0 : 1); },
-    hm: s => `${Math.floor(s / 3600)}:${String(Math.round(s % 3600 / 60)).padStart(2, "0")}`,
+    hm: s => { const m = Math.round(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; },
     x: v => n(v, dpFor(v)),
   };
 }
@@ -46,7 +46,7 @@ const SHAPES = {
   summary: svg(`<circle class="pulse" cx="540" cy="2100" r="880" ${SH}/>`),
 };
 
-const MARK = `<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="22" width="8" height="15" rx="2"/><rect x="16" y="12" width="8" height="25" rx="2"/><rect x="29" y="3" width="8" height="34" rx="2"/></svg>`;
+const MARK = `<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="13" style="fill:var(--fg)"/><rect x="4.5" y="4.5" width="55" height="55" rx="9.5" fill="none" style="stroke:var(--bs)" stroke-width="1.6" opacity=".9"/><path d="M12 17.5h40M12 46.5h40" style="stroke:var(--bs)" stroke-width="1.1" opacity=".6"/><path style="fill:var(--bs)" d="M17.27 33.53V40.51L19.84 40.91V42H10.19V40.91L12.56 40.51V23.48L10 23.09V22H19.56Q23.97 22 26.15 23.36Q28.32 24.71 28.32 27.59Q28.32 31.89 24.3 33.11L29.64 40.51L31.8 40.91V42H25.33L19.75 33.53ZM23.67 27.62Q23.67 25.39 22.75 24.51Q21.82 23.64 19.36 23.64H17.27V31.89H19.44Q21.73 31.89 22.7 30.93Q23.67 29.98 23.67 27.62Z M39.48 33.53V40.51L42.04 40.91V42H32.39V40.91L34.77 40.51V23.48L32.2 23.09V22H41.76Q46.17 22 48.35 23.36Q50.53 24.71 50.53 27.59Q50.53 31.89 46.5 33.11L51.84 40.51L54 40.91V42H47.53L41.95 33.53ZM45.88 27.62Q45.88 25.39 44.95 24.51Q44.03 23.64 41.57 23.64H39.48V31.89H41.64Q43.94 31.89 44.91 30.93Q45.88 29.98 45.88 27.62Z"/></svg>`;
 
 function frame(kind, o, body) {
   return `<div class="yc yc-${kind}" lang="${o.lang}" data-loc="${o.u.loc}" style="${slotStyle(o.theme, SLOT[kind])}">
@@ -68,7 +68,7 @@ const CARDS = {
 
   distance(s, o) {
     const { c, u } = o, v = u.dv(s.dist), dp = v >= 100 ? 0 : 1, str = u.n(v, dp), f = s.fun;
-    const sub = f.hnhcm >= 1 ? fill(c.distSub, { x: `<b>${u.x(f.hnhcm)}</b>` }) : f.hnhcm >= 0.1 ? fill(c.distSubPart, { x: `<b>${u.n(f.hnhcm * 100)}</b>` }) : fill(c.distSubEarth, { x: `<b>${u.n(f.earth * 100, 1)}</b>` });
+    const sub = f.hnhcm >= 1 ? fill(c.distSub, { x: `<b>${u.x(f.hnhcm)}</b>` }) : f.hnhcm >= 0.01 ? fill(c.distSubPart, { x: `<b>${u.n(f.hnhcm * 100)}</b>` }) : c.distSubSmall;
     return frame("distance", o, `
 <p class="yl xl" data-a="1">${c.distLead}</p>
 <div class="mega" data-a="2"><b style="font-size:${fit(str, 460, 1800)}px">${cnt(v, dp, u, str)}</b><em>${u.short}</em></div>
@@ -82,7 +82,7 @@ ${s.elev > 0 ? `<p class="pill" data-a="4">${fill(c.climbed, { e: `<b>${u.e(s.el
 <p class="yl xl" data-a="1">${c.timeLead}</p>
 <div class="mega" data-a="2"><b style="font-size:${fit(str, 460, 1800)}px">${cnt(hv, dp, u, str)}</b></div>
 <p class="yl xl tight" data-a="2">${c.timeUnit}</p>
-<p class="yl" data-a="3">${fill(c.timeSub, { d: `<b>${u.n(s.moving / 86400, 1)}</b>` })}</p>
+<p class="yl" data-a="3">${s.moving >= 86400 ? fill(c.timeSub, { d: `<b>${u.n(s.moving / 86400, 1)}</b>` }) : c.timeSubSmall}</p>
 <div class="duo" data-a="4">
 <div><b>${cnt(s.count, 0, u)}</b><span>${c.acts}</span></div>
 <div><b>${cnt(s.activeDays, 0, u)}</b><span>${c.activeDays}</span></div>
@@ -151,8 +151,9 @@ ${s.elev > 0 ? `<p class="pill" data-a="4">${fill(c.climbed, { e: `<b>${u.e(s.el
       let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]);
       map = `<div class="route" data-a="3"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}" style="fill:none;stroke:var(--fg);stroke-opacity:.12;stroke-width:34;stroke-linecap:round;stroke-linejoin:round"/><path class="draw" d="${d}" style="fill:none;stroke:var(--ac);stroke-width:12;stroke-linecap:round;stroke-linejoin:round;--len:${Math.ceil(len)}"/><circle cx="${P[0][0].toFixed(1)}" cy="${P[0][1].toFixed(1)}" r="18" style="fill:var(--fg)"/><circle cx="${P[P.length - 1][0].toFixed(1)}" cy="${P[P.length - 1][1].toFixed(1)}" r="18" style="fill:var(--ac);stroke:var(--fg);stroke-width:7"/></svg></div>`;
     }
-    const ride = a.group === "Ride", pace = a.dist > 0 ? a.moving / (a.dist / u.k) : 0;
-    const paceStr = ride ? u.n(a.dist / u.k / (a.moving / 3600 || 1), 1) : `${Math.floor(pace / 60)}:${String(Math.round(pace % 60)).padStart(2, "0")}`;
+    // pace per km (or mile); swims per 100 m (or 100 yd)
+    const ride = a.group === "Ride", swim = a.group === "Swim", per = swim ? (u.mi ? 91.44 : 100) : u.k, pace = a.dist > 0 ? a.moving / (a.dist / per) : 0;
+    const paceStr = ride ? u.n(a.dist / u.k / (a.moving / 3600 || 1), 1) : `${Math.floor(Math.round(pace) / 60)}:${String(Math.round(pace) % 60).padStart(2, "0")}`;
     const nm = a.name || c.groups[a.group], dv = u.dv(a.dist);
     return frame("best", o, `
 <p class="yl xl" data-a="1">${c.bestLead}</p>
@@ -163,7 +164,7 @@ ${map || `<div class="mega center" data-a="3"><b style="font-size:400px">${cnt(d
 <div><b>${u.n(dv, 1)}</b><span>${u.short}</span></div>
 <div><b>${u.hm(a.moving)}</b><span>${c.time}</span></div>
 <div><b>${u.e(a.elev)}</b><span>${u.eu} ${c.elev}</span></div>
-<div><b>${a.dist > 0 ? paceStr : "–"}</b><span>${ride ? `${u.short}/h` : `${c.pace} /${u.short}`}</span></div>
+<div><b>${a.dist > 0 ? paceStr : "–"}</b><span>${ride ? `${u.short}/h` : `${c.pace} /${swim ? (u.mi ? "100yd" : "100m") : u.short}`}</span></div>
 </div>`);
   },
 
@@ -217,7 +218,7 @@ ${o.photo ? `<div class="sum-head"><h2 class="title" data-a="1" style="font-size
 <div data-a="3"><p class="sh">${c.sumNums}</p><ul>
 <li><b>${u.d(s.dist)}</b>${u.short}</li>
 <li><b>${u.h(s.moving)}</b>${c.hours}</li>
-<li><b>${u.e(s.elev)}</b>${u.eu}</li>
+${s.elev >= 1 ? `<li><b>${u.e(s.elev)}</b>${u.eu}</li>` : ""}
 <li><b>${u.n(s.count)}</b>${c.acts}</li>
 </ul></div>
 </div>

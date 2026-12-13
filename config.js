@@ -1,6 +1,6 @@
 // Change these two lines to brand the site and the cards.
-export const APP_NAME = "YearRecap";
-export const SITE_URL = "yearrecap-strava.vercel.app"; // e.g. "yearrecap.vercel.app" — printed at the bottom of each card
+export const APP_NAME = "RunRecap";
+export const SITE_URL = "runrecap2026.vercel.app"; // e.g. "runrecap2026.vercel.app" — printed at the bottom of each card
 
 // Donate box at the bottom of the page. Set qr to "" to hide it.
 export const DONATE = {

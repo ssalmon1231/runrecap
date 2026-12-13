@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>YearRecap · Tổng kết năm thể thao miễn phí</title>
+<title>RunRecap · Tổng kết năm thể thao miễn phí</title>
 <meta name="description" content="Biến file export Strava thành story có hiệu ứng và video tổng kết năm. Miễn phí, chạy ngay trong trình duyệt, không gửi dữ liệu đi đâu.">
-<meta property="og:title" content="YearRecap · Tổng kết năm thể thao miễn phí">
+<meta property="og:title" content="RunRecap · Tổng kết năm thể thao miễn phí">
 <meta property="og:description" content="Story có hiệu ứng và video tổng kết năm từ file export Strava. Miễn phí, dữ liệu không rời khỏi máy bạn.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://yearrecap-strava.vercel.app/">
-<link rel="canonical" href="https://yearrecap-strava.vercel.app/">
-<meta property="og:image" content="https://yearrecap-strava.vercel.app/img/og.jpg">
-<meta name="twitter:image" content="https://yearrecap-strava.vercel.app/img/og.jpg">
+<meta property="og:url" content="https://runrecap2026.vercel.app/">
+<link rel="canonical" href="https://runrecap2026.vercel.app/">
+<meta property="og:image" content="https://runrecap2026.vercel.app/img/og.jpg">
+<meta name="twitter:image" content="https://runrecap2026.vercel.app/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -25,7 +25,7 @@
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 <header class="nav">
-<a href="#" class="brand" id="home"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="22" width="8" height="15" rx="2"/><rect x="16" y="12" width="8" height="25" rx="2"/><rect x="29" y="3" width="8" height="34" rx="2"/></svg><span class="appname">YearRecap</span></a>
+<a href="#" class="brand" id="home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="13" style="fill:var(--mk-bg,#FC4C02)"/><rect x="4.5" y="4.5" width="55" height="55" rx="9.5" fill="none" style="stroke:var(--mk-fg,#FFF4E6)" stroke-width="1.6" opacity=".9"/><path d="M12 17.5h40M12 46.5h40" style="stroke:var(--mk-fg,#FFF4E6)" stroke-width="1.1" opacity=".6"/><path style="fill:var(--mk-fg,#FFF4E6)" d="M17.27 33.53V40.51L19.84 40.91V42H10.19V40.91L12.56 40.51V23.48L10 23.09V22H19.56Q23.97 22 26.15 23.36Q28.32 24.71 28.32 27.59Q28.32 31.89 24.3 33.11L29.64 40.51L31.8 40.91V42H25.33L19.75 33.53ZM23.67 27.62Q23.67 25.39 22.75 24.51Q21.82 23.64 19.36 23.64H17.27V31.89H19.44Q21.73 31.89 22.7 30.93Q23.67 29.98 23.67 27.62Z M39.48 33.53V40.51L42.04 40.91V42H32.39V40.91L34.77 40.51V23.48L32.2 23.09V22H41.76Q46.17 22 48.35 23.36Q50.53 24.71 50.53 27.59Q50.53 31.89 46.5 33.11L51.84 40.51L54 40.91V42H47.53L41.95 33.53ZM45.88 27.62Q45.88 25.39 44.95 24.51Q44.03 23.64 41.57 23.64H39.48V31.89H41.64Q43.94 31.89 44.91 30.93Q45.88 29.98 45.88 27.62Z"/></svg><span class="appname">RunRecap</span></a>
 <nav>
 <a class="navlink" id="navguide" href="#guide" data-t="guideNav"></a>
 <span class="found" id="found" hidden></span>
@@ -124,14 +124,14 @@
 <figure class="dn-qr"><img id="dnqr" alt="VietQR" width="594" height="701" loading="lazy" decoding="async"><a class="btn ghost" id="dnsave" download="donate-qr.png" data-t="donateSave"></a></figure>
 </div>
 </section>
-<footer class="foot wrap"><span class="appname">YearRecap</span><span data-t="disclaimer"></span><a href="privacy.html">Privacy</a></footer>
+<footer class="foot wrap"><span class="appname">RunRecap</span><span data-t="disclaimer"></span><a href="privacy.html">Privacy</a></footer>
 <div class="modal" id="done" hidden role="dialog" aria-modal="true" aria-labelledby="dnt">
 <div class="sheet">
 <button class="mn-x" id="dclose" aria-label="Close">×</button>
 <div class="okc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg></div>
 <h3 id="dnt" data-t="doneTitle"></h3>
 <p class="dsub" data-t="doneText"></p>
-<p class="dtag"><span>#YearRecap</span><span>#TongKetNam2026</span><span>#chaybo</span></p>
+<p class="dtag"><span>#RunRecap</span><span>#TongKetNam2026</span><span>#chaybo</span></p>
 <div class="dbtns">
 <button class="btn primary" id="dshare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span data-t="doneShare"></span></button>
 <button class="btn ghost" id="dimgs" data-t="doneImgs"></button>
