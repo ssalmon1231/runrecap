@@ -23,7 +23,7 @@
 
 - **10 thẻ story 1080 × 1920**: Mở đầu, Quãng đường, Thời gian, Môn số 1 (top 5), Tháng bùng cháy nhất, Lịch tập (chuỗi dài nhất, kỳ nghỉ dài nhất, % tuần có tập), Hành trình dài nhất (có bản đồ đường đi), Nhịp sinh hoạt (chim sớm hay cú đêm), Quy đổi vui (Hà Nội → TP.HCM, tô phở, lần leo Everest…), Tổng kết.
 - **Story có hiệu ứng**: số chạy, biểu đồ mọc, vẽ đường đi, chuyển cảnh. Chạm trái/phải, giữ để dừng, hoặc dùng phím mũi tên.
-- **Xuất video MP4 9:16** cho cả bộ thẻ hoặc từng thẻ. Có thể bật nhạc nền tự tạo bằng Web Audio, không dính bản quyền.
+- **Xuất video MP4 9:16** cho cả bộ thẻ hoặc từng thẻ. Có thể bật nhạc nền (bài "Tech House" của aurec trên Pixabay).
 - **Tải ảnh PNG** từng thẻ hoặc cả bộ.
 - **5 theme màu**, chữ trên thẻ tiếng Việt hoặc tiếng Anh, đơn vị km hoặc dặm, lọc theo năm và theo môn.
 - **Ảnh riêng của bạn** trên thẻ cuối, chỉ xử lý trên máy.
@@ -107,6 +107,7 @@ File `.vercelignore` đã loại `tools/`, `docs/` và `README.md` khỏi bản 
 | `cards.js`, `cards.css` | Dựng 10 thẻ story |
 | `story.js` | Trình chiếu story |
 | `video.js` | Xuất video bằng WebCodecs + mp4-muxer, dự phòng bằng MediaRecorder |
+| `music/` | Nhạc nền cho video xuất ra |
 | `themes.js` | 5 theme màu |
 | `i18n.js` | Chữ tiếng Việt và tiếng Anh |
 | `app.js` | Giao diện chính |
@@ -114,6 +115,8 @@ File `.vercelignore` đã loại `tools/`, `docs/` và `README.md` khỏi bản 
 ## Giấy phép
 
 Code của RunRecap dùng giấy phép [MIT](LICENSE). Thư viện trong `vendor/` (fflate, html-to-image, mp4-muxer, Garmin FIT SDK) và font trong `fonts/` (Barlow Condensed, Be Vietnam Pro, giấy phép OFL) giữ giấy phép riêng, có kèm file LICENSE bên cạnh.
+
+Nhạc nền trong video xuất ra (`music/tech-house.mp3`, đoạn trích 48 giây) và trong 2 video trên trang (`img/demo.mp4`, `img/guide.mp4`) là bài **"Tech House"** của **aurec**, lấy từ [Pixabay](https://pixabay.com/music/), dùng theo [Pixabay Content License](https://pixabay.com/service/license/). File nhạc không thuộc giấy phép MIT của code; nếu dùng lại, hãy tuân theo giấy phép của Pixabay.
 
 RunRecap là dự án cá nhân, không liên kết và không được Strava, Inc. bảo trợ. Strava là nhãn hiệu của Strava, Inc.
 
@@ -129,4 +132,4 @@ RunRecap là dự án cá nhân, không liên kết và không được Strava, 
 - **Fake test data:** `node tools/make_fake_export.mjs test.zip en`
 - **Deploy:** any static host. Set `APP_NAME`, `SITE_URL` and `DONATE` in `config.js`, and update the URLs in `index.html`, `sitemap.xml` and `robots.txt`.
 
-The code is MIT licensed. Bundled libraries and fonts keep their own licenses. RunRecap is an independent project and is not affiliated with or endorsed by Strava, Inc.
+The code is MIT licensed. Bundled libraries and fonts keep their own licenses. The background music ("Tech House" by aurec, from [Pixabay](https://pixabay.com/music/), under the [Pixabay Content License](https://pixabay.com/service/license/)) is not covered by the MIT license. RunRecap is an independent project and is not affiliated with or endorsed by Strava, Inc.

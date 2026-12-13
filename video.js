@@ -1,4 +1,4 @@
-// Turns the recap cards into a 9:16 MP4 with a generated backing track.
+// Turns the recap cards into a 9:16 MP4 with an optional backing track.
 // Each card is rendered once as a background layer plus one transparent layer per animation step,
 // then the layers are animated on a canvas and encoded with WebCodecs (MediaRecorder as a fallback).
 import { Muxer, ArrayBufferTarget } from "./vendor/mp4-muxer.mjs";
@@ -81,52 +81,21 @@ function drawFrame(ctx, layers, t) {
   }
 }
 
-/* ---------- backing track (generated, so there are no licensing issues) ---------- */
+/* ---------- backing track ----------
+   "Tech House" by aurec, from Pixabay (Pixabay Content License): https://pixabay.com/music/
+   The file in music/ is a 48 s excerpt, which covers the longest recap (10 cards). */
+const TRACK = "music/tech-house.mp3";
+let trackData = null;
 export async function makeMusic(seconds, sampleRate = 48000) {
+  trackData ??= fetch(TRACK).then(r => { if (!r.ok) throw new Error("MUSIC"); return r.arrayBuffer(); }).catch(e => { trackData = null; throw e; });
   const ac = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
-  const master = ac.createGain(); master.gain.value = .8; master.connect(ac.destination);
-  master.gain.setValueAtTime(0, 0); master.gain.linearRampToValueAtTime(.8, 1.2);
-  master.gain.setValueAtTime(.8, Math.max(1.3, seconds - 2)); master.gain.linearRampToValueAtTime(0, seconds);
-  const noise = ac.createBuffer(1, sampleRate, sampleRate); const nd = noise.getChannelData(0);
-  for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  const bpm = 112, beat = 60 / bpm;
-  const chords = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; // Am F C G
-  const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-  const env = (g, t, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + .005); g.gain.exponentialRampToValueAtTime(0.0001, t + dec); };
-  const nBeats = Math.floor(seconds / beat);
-  for (let b = 0; b < nBeats; b++) {
-    const t = b * beat, bar = Math.floor(b / 4), ch = chords[bar % 4];
-    // kick
-    const k = ac.createOscillator(), kg = ac.createGain();
-    k.frequency.setValueAtTime(150, t); k.frequency.exponentialRampToValueAtTime(45, t + .3);
-    env(kg, t, .9, .35); k.connect(kg).connect(master); k.start(t); k.stop(t + .4);
-    // clap on 2 and 4
-    if (b % 2 === 1) {
-      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      s.buffer = noise; f.type = "bandpass"; f.frequency.value = 1800; f.Q.value = .8;
-      env(g, t, .35, .2); s.connect(f).connect(g).connect(master); s.start(t, Math.random() * .5, .25);
-    }
-    for (let e = 0; e < 2; e++) {
-      const te = t + e * beat / 2;
-      // hats on the off-beat
-      if (e === 1) {
-        const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-        s.buffer = noise; f.type = "highpass"; f.frequency.value = 7000;
-        env(g, te, .12, .06); s.connect(f).connect(g).connect(master); s.start(te, Math.random() * .5, .08);
-      }
-      // bass
-      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
-      o.type = "sawtooth"; o.frequency.value = hz(ch[0] - 24 + (e ? 12 : 0)); f.type = "lowpass"; f.frequency.value = 700;
-      env(g, te, .16, beat / 2 * .9); o.connect(f).connect(g).connect(master); o.start(te); o.stop(te + beat / 2);
-    }
-    // arpeggio, 16ths
-    for (let q = 0; q < 4; q++) {
-      const tq = t + q * beat / 4, note = ch[(b * 4 + q) % 3] + 12 * ((q === 3) ? 1 : 0);
-      const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain();
-      o.type = "square"; o.frequency.value = hz(note + 12); f.type = "lowpass"; f.frequency.value = 2600;
-      env(g, tq, .045, .16); o.connect(f).connect(g).connect(master); o.start(tq); o.stop(tq + .2);
-    }
-  }
+  const buf = await ac.decodeAudioData((await trackData).slice(0));
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buf; src.loop = seconds > buf.duration;
+  const fade = Math.min(1.8, seconds / 3);
+  g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.9, .08);
+  g.gain.setValueAtTime(.9, seconds - fade); g.gain.linearRampToValueAtTime(0, seconds);
+  src.connect(g).connect(ac.destination); src.start(0);
   return ac.startRendering();
 }
 
@@ -161,7 +130,7 @@ export async function makeVideo({ cards, host, music = true, name = "recap", onP
   const total = cards.length * DUR + TAIL, frames = Math.round(total * FPS);
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
-  const audio = music ? await makeMusic(total) : null;
+  const audio = music ? await makeMusic(total).catch(() => null) : null;
 
   const vcfg = typeof VideoEncoder !== "undefined" ? await pickVideoCodec() : null;
   if (vcfg) {
@@ -202,7 +171,7 @@ export async function makeVideo({ cards, host, music = true, name = "recap", onP
     onProgress(1);
     const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
     download(blob, name + ".mp4");
-    return { blob, name: name + ".mp4", noMusic: !!audio && !acodec };
+    return { blob, name: name + ".mp4", noMusic: music && (!audio || !acodec) };
   }
 
   // Fallback: record the canvas in real time.
@@ -234,5 +203,5 @@ export async function makeVideo({ cards, host, music = true, name = "recap", onP
   onProgress(1);
   const blob = new Blob(chunks, { type: type || "video/webm" }), file = name + (type.includes("mp4") ? ".mp4" : ".webm");
   download(blob, file);
-  return { blob, name: file };
+  return { blob, name: file, noMusic: music && !audio };
 }

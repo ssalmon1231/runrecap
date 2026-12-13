@@ -42,13 +42,15 @@ function mocks(t) {
   ];
 }
 
+let tr = {};
 export function renderGuide(el, t) {
+  tr = t;
   const m = mocks(t);
   el.innerHTML = `
 <div class="g-head"><h2>${t.guideTitle}</h2><p>${t.guideSub}</p></div>
 <div class="g-vid">
 <h3>${t.guideVid}</h3>
-<div class="g-vbox"><video src="img/guide.mp4" poster="img/guide.jpg" width="1280" height="720" controls muted playsinline preload="metadata" aria-label="${t.guideVid}"></video></div>
+<div class="g-vbox"><video src="img/guide.mp4" poster="img/guide.jpg" width="1280" height="720" controls muted playsinline preload="metadata" aria-label="${t.guideVid}"></video>${SOUND_BTN}</div>
 <ol class="g-vsteps">${t.guideVidSteps.map((s, i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${s}</button></li>`).join("")}</ol>
 <p class="g-vnote">${t.guideVidNote}</p>
 </div>
@@ -73,6 +75,7 @@ const VSTEPS = [0, 5.2, 10.5, 14.2, 19.5];
 function wireVideo(el) {
   const v = el.querySelector(".g-vbox video"), bs = [...el.querySelectorAll(".g-vsteps button")];
   if (!v) return;
+  soundToggle(v, el.querySelector(".g-vbox .vsound"), tr);
   const mark = () => {
     let k = 0;
     VSTEPS.forEach((s, i) => { if (v.currentTime >= s - .05) k = i; });
@@ -92,4 +95,29 @@ function wireVideo(el) {
     if (e.isIntersecting && !started) { started = true; v.play().catch(() => {}); }
     else if (!e.isIntersecting && !v.paused) v.pause();
   }), { threshold: .6 }).observe(v);
+}
+
+// Music toggle for the page's videos (they autoplay muted, as browsers require).
+const SPK = `<path d="M4 9h4l5-4v14l-5-4H4z"/>`;
+const ICON_OFF = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPK}<path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const ICON_ON = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPK}<path d="M16 8.5a5 5 0 010 7M18.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+export const SOUND_BTN = `<button type="button" class="vsound" aria-pressed="false"></button>`;
+export function soundToggle(v, btn, t) {
+  if (!v || !btn) return;
+  const show = () => {
+    const on = !v.muted && v.volume > 0;
+    btn.setAttribute("aria-pressed", String(on));
+    btn.classList.toggle("on", on);
+    btn.innerHTML = (on ? ICON_ON : ICON_OFF) + `<span>${on ? t.soundOff : t.soundOn}</span>`;
+  };
+  btn.onclick = e => {
+    e.stopPropagation();
+    v.muted = !v.muted;
+    if (!v.muted && v.volume === 0) v.volume = 1;
+    if (!v.muted && v.paused) v.play().catch(() => {});
+    show();
+  };
+  v.addEventListener("volumechange", show);
+  btn.refresh = show;
+  show();
 }

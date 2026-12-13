@@ -7,7 +7,7 @@ import { startBackground } from "./bg.js";
 import { demoData } from "./demo.js";
 import { STR, CARD, fill } from "./i18n.js";
 import { APP_NAME, DONATE, SITE_URL } from "./config.js";
-import { renderGuide } from "./guide.js";
+import { renderGuide, soundToggle } from "./guide.js";
 
 const $ = id => document.getElementById(id);
 const saved = k => localStorage.getItem("yr-" + k);
@@ -57,6 +57,7 @@ function applyLang() {
   $("hh").innerHTML = t.heroTitle.map(x => `<span>${x}</span>`).join("");
   $("feats").innerHTML = t.feats.map(([h, p], i) => `<div class="tile"><span class="n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
   renderGuide($("guide"), t);
+  $("demosound")?.refresh?.();
   photoUI();
   if (st.data) { controls(); found(); }
 }
@@ -71,6 +72,7 @@ const demo = demoData();
 // The landing page shows a recorded demo video. Respect "reduce motion": no autoplay, show controls instead.
 const dv = $("demovid");
 if (dv && matchMedia("(prefers-reduced-motion: reduce)").matches) { dv.removeAttribute("autoplay"); dv.pause(); dv.controls = true; }
+soundToggle(dv, $("demosound"), new Proxy({}, { get: (_, k) => T()[k] }));
 const demoStory = $("demo") ? createStory($("demo"), { duration: 4200, loop: true }) : null;
 function landingDemo() {
   if (!demoStory) return;

@@ -42,6 +42,8 @@ export const STR = {
     guideVidNote: "Bấm vào từng bước để tua tới đoạn đó. Thông tin cá nhân trong video đã được làm mờ.",
     guideVidSteps: ["Mở strava.com/account (Settings → My Account)", "Lướt xuống mục Download your account, bấm Get Started", "Bấm Request download, Strava sẽ gửi link qua email", "Mở email của Strava, bấm nút tải tệp lưu trữ", "Quay lại RunRecap, bấm Chọn file và chọn file zip"],
     guideOr: "Hoặc làm theo từng bước có hình minh hoạ",
+    soundOn: "Bật nhạc",
+    soundOff: "Tắt nhạc",
     howTitle: "Lấy dữ liệu từ Strava",
     steps: [
       ["Yêu cầu dữ liệu", "Trên strava.com vào Cài đặt → Tài khoản của tôi → Tải xuống hoặc xoá tài khoản → Bắt đầu → Yêu cầu tệp lưu trữ."],
@@ -135,6 +137,8 @@ export const STR = {
     guideVidNote: "Tap a step to jump to it. Personal info in the video is blurred.",
     guideVidSteps: ["Open strava.com/account (Settings → My Account)", "Scroll to Download your account, click Get Started", "Click Request download, Strava emails you a link", "Open Strava's email, click the download button", "Back on RunRecap, click Choose the file and pick the zip"],
     guideOr: "Or follow the illustrated steps",
+    soundOn: "Sound on",
+    soundOff: "Sound off",
     howTitle: "Get your data from Strava",
     steps: [
       ["Ask Strava", "On strava.com open Settings → My Account → Download or Delete Your Account → Get Started → Request Your Archive."],
