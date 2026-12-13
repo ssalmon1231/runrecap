@@ -8,25 +8,115 @@ const W = 1080, H = 1920, FPS = 30, DUR = CARD_SEC, TR = 0.65, TAIL = TAIL_SEC;
 const easeOut = p => 1 - Math.pow(1 - p, 3);
 const easeInOut = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 
-async function renderLayers(host, html) {
+// Background pieces that move in the story player. In the video each one is rendered on its own
+// and moved frame by frame on the canvas, with the same motion as the CSS animations in cards.css.
+const MOVERS = ".fx-orb,.fx-rise,.fx-sway,.fx-rays,.yc-shapes .spin,.yc-shapes .drift,.yc-shapes .pulse";
+const PAD = 200; // room around moving SVG pieces, so nothing is cut off when they shift
+const ease = p => .5 - .5 * Math.cos(Math.PI * p); // close to CSS ease-in-out
+function wave(t, dur, reverse = false) { // alternate (or alternate-reverse) progress, 0..1, eased
+  const c = t / dur, f = c - Math.floor(c), up = Math.floor(c) % 2 === 0;
+  return ease(up !== reverse ? f : 1 - f);
+}
+const opts = (w = W, h = H, extra = {}) => ({ width: w, height: h, pixelRatio: 1, cacheBust: false, ...extra });
+
+async function renderMover(host, node, el, orbIndex) {
+  // Render the piece alone, outside the card, inside a wrapper that carries the card's colour variables.
+  // The colour variables go on the rendered root itself: html-to-image copies SVG styles as written,
+  // so var(--sh) only resolves when it is defined inside the rendered element.
+  const vars = (node.getAttribute("style") || "") + ";" + (el.closest(".yc-fx")?.getAttribute("style") || "");
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:absolute;left:0;top:0";
+  host.append(wrap);
+  try {
+    if (el.classList.contains("fx-orb")) {
+      const s = parseFloat(el.style.width), box = document.createElement("div"), c = el.cloneNode(true);
+      box.setAttribute("style", vars + `;width:${s}px;height:${s}px`);
+      c.style.cssText += ";position:static;display:block;transform:none;border-radius:50%";
+      box.append(c); wrap.append(box);
+      const img = await htmlToImage.toCanvas(box, opts(s, s, { backgroundColor: "transparent" }));
+      return { kind: "orb", img, s, cx: parseFloat(el.style.left) / 100 * W, cy: parseFloat(el.style.top) / 100 * H, dur: orbIndex ? 9 : 7, rev: !!orbIndex };
+    }
+    const sv = el.ownerSVGElement, c = sv.cloneNode(false), box = document.createElement("div");
+    const w = W + 2 * PAD, h = H + 2 * PAD;
+    c.removeAttribute("class");
+    c.setAttribute("viewBox", `${-PAD} ${-PAD} ${w} ${h}`);
+    c.setAttribute("width", w); c.setAttribute("height", h);
+    c.style.cssText = `display:block;width:${w}px;height:${h}px;overflow:visible`;
+    c.append(el.cloneNode(true));
+    box.setAttribute("style", vars + `;width:${w}px;height:${h}px`);
+    box.append(c); wrap.append(box);
+    const img = crop(await htmlToImage.toCanvas(box, opts(w, h, { backgroundColor: "transparent" })));
+    const cl = el.classList, org = (el.style.transformOrigin || "").match(/[-\d.]+/g)?.map(Number);
+    if (cl.contains("fx-rise")) return { img, kind: "ty", from: 40, to: -80, dur: 6 };
+    if (cl.contains("fx-sway")) return { img, kind: "ty", from: -30, to: 30, dur: 5 };
+    if (cl.contains("drift")) return { img, kind: "ty", from: -30, to: 30, dur: 6 };
+    if (cl.contains("fx-rays")) return { img, kind: "rot", from: -4, to: 5, dur: 12, origin: org || [W, 0] };
+    if (cl.contains("spin")) return { img, kind: "spin", dur: cl.contains("slow") ? 90 : 40, origin: org || [W / 2, H / 2] };
+    if (cl.contains("pulse")) { const bb = el.getBBox(); return { img, kind: "scale", from: .94, to: 1.06, dur: 3, origin: [bb.x + bb.width / 2, bb.y + bb.height / 2] }; }
+    return { img, kind: "still" };
+  } finally { wrap.remove(); }
+}
+
+function drawMover(ctx, m, t) {
+  if (!m?.img) return;
+  ctx.save();
+  if (m.kind === "orb") {
+    const e = wave(t, m.dur, m.rev), k = 1 + .15 * e, x = m.cx + .06 * m.s * e, y = m.cy - .06 * m.s * e;
+    ctx.drawImage(m.img, x - m.s * k / 2, y - m.s * k / 2, m.s * k, m.s * k);
+  } else {
+    const [ox, oy] = m.origin || [0, 0], v = m.from + (m.to - m.from) * wave(t, m.dur);
+    ctx.translate(ox, oy);
+    if (m.kind === "ty") ctx.translate(0, v);
+    else if (m.kind === "rot") ctx.rotate(v * Math.PI / 180);
+    else if (m.kind === "spin") ctx.rotate(t / m.dur * Math.PI * 2);
+    else if (m.kind === "scale") ctx.scale(v, v);
+    ctx.translate(-ox, -oy);
+    ctx.drawImage(m.img, m.img.x - PAD, m.img.y - PAD);
+  }
+  ctx.restore();
+}
+
+async function renderLayers(host, html, animate = true) {
   host.innerHTML = html;
   const node = host.firstElementChild;
   await document.fonts.ready;
-  const opts = { width: W, height: H, pixelRatio: 1, cacheBust: false };
-  node.classList.add("layer-bg");
   // Safari (and every iPhone browser) can leave fonts or photos out of the first render: render once to warm up.
-  if (/Apple/.test(navigator.vendor)) await htmlToImage.toCanvas(node, opts).then(c => (c.width = c.height = 0)).catch(() => {});
-  const bg = await htmlToImage.toCanvas(node, opts);
-  node.classList.remove("layer-bg");
+  if (/Apple/.test(navigator.vendor)) await htmlToImage.toCanvas(node, opts()).then(c => (c.width = c.height = 0)).catch(() => {});
+  const movers = animate ? [...node.querySelectorAll(MOVERS)] : [];
+  let base = null, mid = null;
+  const mv = [], mvShape = [];
+  const clear = opts(W, H, { backgroundColor: "transparent" });
+  if (movers.length) {
+    // Paint order, as in the card: background, moving light and texture, the still texture with grain,
+    // moving shapes, then the still content on top.
+    node.classList.add("layer-base");
+    base = await htmlToImage.toCanvas(node, opts());
+    node.classList.remove("layer-base");
+    let orbs = 0;
+    for (const el of movers) (el.closest(".yc-shapes") ? mvShape : mv).push(await renderMover(host, node, el, el.classList.contains("fx-orb") ? orbs++ : 0));
+    // take them out of the card (hiding SVG parts with CSS does not stop html-to-image from painting them)
+    movers.forEach(el => el.remove());
+    if (mvShape.length) {
+      node.classList.add("layer-fxonly");
+      mid = await htmlToImage.toCanvas(node, clear);
+      node.classList.remove("layer-fxonly");
+      node.classList.add("layer-nofx");
+    }
+    node.classList.add("layer-top");
+  }
+  node.classList.add("layer-bg");
+  const bg = await htmlToImage.toCanvas(node, movers.length ? clear : opts());
+  node.classList.remove("layer-bg", "layer-top", "layer-nofx");
   const steps = Math.max(0, ...[...node.querySelectorAll("[data-a]")].map(e => +e.dataset.a));
   const fg = [];
   for (let s = 1; s <= steps; s++) {
     node.className = node.className.replace(/\s*(layer-fg|s\d)/g, "") + ` layer-fg s${s}`;
-    fg.push(crop(await htmlToImage.toCanvas(node, { ...opts, backgroundColor: "transparent" })));
+    fg.push(crop(await htmlToImage.toCanvas(node, opts(W, H, { backgroundColor: "transparent" }))));
   }
   host.innerHTML = "";
-  return { bg, fg };
+  return { base, mv, mid, mvShape, bg, fg };
 }
+const freeLayers = L => [L?.base, L?.mid, L?.bg, ...(L?.fg || []), ...[...(L?.mv || []), ...(L?.mvShape || [])].map(m => m?.img)].forEach(c => c && (c.width = c.height = 0));
 
 // Keep only the painted part of a transparent layer. Ten cards of full-size layers would need
 // ~400 MB of canvas memory, which is more than iPhone Safari allows.
@@ -49,6 +139,12 @@ function drawCard(ctx, L, t) {
   const z = 1.14 - .14 * easeOut(Math.min(1, t / 1.3)) + .025 * Math.min(1, t / DUR);
   ctx.save();
   ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
+  if (L.base) {
+    ctx.drawImage(L.base, 0, 0);
+    L.mv.forEach(m => drawMover(ctx, m, t));
+    if (L.mid) ctx.drawImage(L.mid, 0, 0);
+    L.mvShape.forEach(m => drawMover(ctx, m, t));
+  }
   ctx.drawImage(L.bg, 0, 0);
   ctx.restore();
   L.fg.forEach((img, k) => {
@@ -125,11 +221,7 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
   const total = cards.length * DUR + TAIL, frames = Math.round(total * FPS);
   // Decode the music first, so the full decoded track is freed before the card layers take memory.
   const audio = music ? await makeMusic(total, musicStart).catch(() => null) : null;
-  const layers = [];
-  for (let i = 0; i < cards.length; i++) {
-    layers.push(await renderLayers(host, cards[i].html));
-    onProgress(.35 * (i + 1) / cards.length);
-  }
+  const layers = new Array(cards.length).fill(null);
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
 
@@ -145,14 +237,21 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
     let err = null;
     const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => (err = e) });
     ve.configure(vcfg);
+    // Cards are rendered just before they appear and freed once they are gone, so only two are in memory.
+    onProgress(.02);
     for (let f = 0; f < frames; f++) {
       if (err) throw err;
+      const idx = Math.min(cards.length - 1, Math.floor(f / FPS / DUR));
+      if (!layers[idx]) {
+        layers[idx] = await renderLayers(host, cards[idx].html, true);
+        if (idx >= 2) { freeLayers(layers[idx - 2]); layers[idx - 2] = null; }
+      }
       drawFrame(ctx, layers, f / FPS);
       const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
       ve.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
       vf.close();
       while (ve.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
-      if (f % 15 === 0) { onProgress(.35 + .6 * f / frames); await new Promise(r => setTimeout(r)); }
+      if (f % 15 === 0) { onProgress(.02 + .93 * f / frames); await new Promise(r => setTimeout(r)); }
     }
     await ve.flush(); ve.close();
     if (acodec) {
@@ -175,8 +274,13 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
     return { blob, name: name + ".mp4", noMusic: music && (!audio || !acodec) };
   }
 
-  // Fallback: record the canvas in real time.
+  // Fallback: record the canvas in real time. Every card has to be ready up front, so the
+  // backgrounds stay still here to keep memory low.
   if (typeof MediaRecorder === "undefined" || !canvas.captureStream) throw new Error("NO_VIDEO");
+  for (let i = 0; i < cards.length; i++) {
+    layers[i] = await renderLayers(host, cards[i].html, false);
+    onProgress(.35 * (i + 1) / cards.length);
+  }
   const stream = canvas.captureStream(FPS);
   let actx = null;
   if (audio) {

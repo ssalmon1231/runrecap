@@ -163,6 +163,11 @@
 
 /* ----- layers used to build the video ----- */
 .yc.layer-bg [data-a]{visibility:hidden}
+.yc.layer-base>*{visibility:hidden}
+.yc.layer-top{background:transparent!important}
+.yc.layer-fxonly{background:transparent!important}
+.yc.layer-fxonly .yc-shapes,.yc.layer-fxonly .yc-body,.yc.layer-fxonly .yc-brand{visibility:hidden}
+.yc.layer-nofx .yc-fx{visibility:hidden}
 .yc.layer-fg{background:transparent!important}
 .yc.layer-fg .yc-shapes,.yc.layer-fg .yc-fx,.yc.layer-fg .yc-brand{visibility:hidden}
 .yc.layer-fg [data-a]{visibility:hidden}
