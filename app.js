@@ -31,12 +31,18 @@ if (isPhone && !sessionStorage.getItem("yr-mobnote")) {
     try { await navigator.clipboard.writeText(text); } catch { prompt("", text); return; }
     const old = btn.textContent; btn.textContent = T().mobCopied; setTimeout(() => (btn.textContent = T()[btn.dataset.t] || old), 2200);
   };
-  $("mncopy").onclick = e => copy("https://www.strava.com/account", e.currentTarget);
-  $("mnsend").onclick = e => {
-    const url = location.href.split("#")[0];
-    if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {});
-    else copy(url, e.currentTarget);
+  const site = SITE_URL ? "https://" + SITE_URL + "/" : location.href.split("#")[0];
+  $("mnurl").textContent = site.replace(/^https?:\/\//, "").replace(/\/$/, "");
+  $("mncopy").onclick = e => { track("mob-copy-strava"); copy("https://www.strava.com/account", e.currentTarget); };
+  // share sheet first (Zalo, Messenger, mail to yourself), copying the link as a fallback
+  $("mnsend").onclick = async e => {
+    track("mob-send");
+    const btn = e.currentTarget;
+    if (navigator.share) { try { await navigator.share({ title: APP_NAME, text: T().mobTitle, url: site }); return; } catch (err) { if (err?.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(site); } catch { prompt("", site); return; }
+    btn.textContent = T().mobLinkCopied; setTimeout(() => (btn.textContent = T().mobSend), 3000);
   };
+  $("mobnote").querySelector("details").addEventListener("toggle", e => e.target.open && track("mob-stay"));
 }
 if (DONATE?.qr) {
   $("dnqr").src = $("dnsave").href = DONATE.qr;
