@@ -52,7 +52,8 @@
 <label for="file" class="btn primary" data-t="choose"></label>
 <button class="btn ghost" id="sample" type="button" data-t="sample"></button>
 </div>
-<p class="hint" data-t="dropHint"></p>
+<p class="hint"><span data-t="dropHint"></span><span class="foldpick"> · <label for="folder" class="link" data-t="pickFolder"></label></span></p>
+<div class="errbox" hidden role="alert"><b class="et"></b><p class="ep"></p><div class="eb"><a class="btn primary sm errguide" href="#guide" data-t="errGuide"></a><label class="btn ghost sm" for="file" data-t="errRetry"></label></div></div>
 <a class="guidelink" href="#guide" data-t="guideLink"></a>
 <p class="status" id="hstatus" role="status" aria-live="polite"></p>
 <div class="showcase">
@@ -73,6 +74,8 @@
 <input id="file" type="file" accept=".zip,.csv,application/zip,application/x-zip-compressed,text/csv">
 <span class="status" id="status" role="status" aria-live="polite"></span>
 </label>
+<input id="folder" type="file" webkitdirectory multiple hidden>
+<div class="errbox" hidden role="alert"><b class="et"></b><p class="ep"></p><div class="eb"><a class="btn primary sm errguide" href="#guide" data-t="errGuide"></a><label class="btn ghost sm" for="file" data-t="errRetry"></label></div></div>
 <p style="text-align:center"><a class="guidelink" href="#guide" data-t="guideLink"></a></p>
 </section>
 </main>

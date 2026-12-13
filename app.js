@@ -1,4 +1,4 @@
-import { readExport, readRoutes } from "./parse.js";
+import { readExport, readRoutes, ExportError } from "./parse.js";
 import { yearStats, years } from "./stats.js";
 import { renderCard, available, units, cardName } from "./cards.js";
 import { THEMES, solid } from "./themes.js";
@@ -65,7 +65,7 @@ function applyLang() {
   $("feats").innerHTML = t.feats.map(([h, p], i) => `<div class="tile"><span class="n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
   renderGuide($("guide"), t);
   $("demosound")?.refresh?.();
-  photoUI(); musUI();
+  photoUI(); musUI(); if (lastErr) showError(lastErr);
   if (st.data) { controls(); found(); }
 }
 document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
@@ -92,25 +92,59 @@ function landingDemo() {
 
 /* ---------- loading ---------- */
 const status = txt => { $("status").textContent = txt; $("hstatus").textContent = txt; };
-async function open(file) {
-  if (!file) return;
-  const t = T();
-  status(fill(t.reading, { name: file.name }));
+// Friendly message per failure, with a way to the zip guide. The codes come from parse.js (ExportError).
+const ERR_KEYS = ["INCOMPLETE", "BROKEN_ZIP", "WRONG_FILE", "ONE_ACTIVITY", "WRONG_CSV", "NOT_STRAVA", "EMPTY", "CSV_UNREADABLE", "FILES_UNREADABLE"];
+let lastErr = "";
+function showError(code) {
+  lastErr = code;
+  const [title, text] = code ? T().errs[ERR_KEYS.includes(code) ? code : "OTHER"] : ["", ""];
+  document.querySelectorAll(".errbox").forEach(b => { b.hidden = !code; b.querySelector(".et").textContent = title; b.querySelector(".ep").textContent = text; });
+}
+// input: a File, or a list of { file, path } from an unzipped folder
+async function open(input) {
+  if (!input || (Array.isArray(input) && !input.length)) return;
+  const t = T(), many = Array.isArray(input);
+  showError("");
+  status(fill(t.reading, { name: many ? input[0].path.split("/")[0] : input.name }));
   try {
-    const data = await readExport(file, (done, total) => status(fill(T().readingFiles, { done, total })));
-    if (!data.activities.length) throw new Error("NO_ACTS");
+    const data = await readExport(input, (done, total) => status(fill(T().readingFiles, { done, total })));
+    if (!data.activities.length) throw new ExportError("EMPTY");
     status("");
     showStudio(data);
-    track("zip-ok", { years: years(data.activities).length, sports: new Set(data.activities.map(a => a.group)).size });
+    track("zip-ok", { input: many ? "folder" : /\.csv$/i.test(input.name) ? "csv" : "zip", years: years(data.activities).length, sports: new Set(data.activities.map(a => a.group)).size });
   } catch (e) {
     console.error(e);
-    track("zip-error", { reason: ["NOT_ZIP", "NO_ACTS"].includes(e?.message) ? e.message : "other" });
-    status(e?.message === "NOT_ZIP" ? t.errNotZip : e?.message === "NO_ACTS" ? t.errNoActs : t.errGeneric);
+    const code = e instanceof ExportError ? e.code : "OTHER";
+    track("zip-error", { reason: code, ...(e?.diag || {}) });
+    status("");
+    showError(code);
+    // show the message where the person is looking
+    const box = [...document.querySelectorAll(".errbox")].find(b => { const r = b.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }) || document.querySelector(".errbox");
+    box.scrollIntoView({ behavior: "smooth", block: "center" });
   }
+}
+document.querySelectorAll(".errguide").forEach(a => a.addEventListener("click", () => {
+  track("error-guide", { reason: lastErr });
+  setTimeout(() => { const v = document.querySelector(".g-vbox video"); if (v) { v.scrollIntoView({ behavior: "smooth", block: "center" }); v.play().catch(() => {}); } }, 50);
+}));
+// Unzipped export folder: pick it (computers) or drop it (any browser that supports folder drops).
+if (isPhone || !("webkitdirectory" in document.createElement("input"))) document.querySelectorAll(".foldpick").forEach(e => (e.hidden = true));
+$("folder").addEventListener("change", e => { open([...e.target.files].map(f => ({ file: f, path: f.webkitRelativePath || f.name }))); e.target.value = ""; });
+async function dropped(dt) {
+  const entries = [...(dt.items || [])].map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (!entries.some(en => en.isDirectory)) return dt.files.length > 1 ? [...dt.files].map(f => ({ file: f, path: f.name })) : dt.files[0];
+  const out = [];
+  const walk = async (en, path) => {
+    if (en.isFile) { out.push({ file: await new Promise((ok, bad) => en.file(ok, bad)), path: path + en.name }); return; }
+    const rd = en.createReader();
+    for (;;) { const batch = await new Promise((ok, bad) => rd.readEntries(ok, bad)); if (!batch.length) break; for (const c of batch) await walk(c, path + en.name + "/"); }
+  };
+  for (const en of entries) await walk(en, "");
+  return out;
 }
 document.querySelectorAll('a[href="#guide"]').forEach(a => a.addEventListener("click", () => track("guide-open")));
 $("sample").onclick = () => { showStudio(demoData()); track("sample"); };
-$("file").addEventListener("change", e => open(e.target.files[0]));
+$("file").addEventListener("change", e => { open(e.target.files[0]); e.target.value = ""; });
 
 const player = createStory($("player"), { duration: 6000, onChange: i => {
   const strip = $("strip");
@@ -349,6 +383,6 @@ const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");
 addEventListener("dragenter", e => { if (!hasFile(e)) return; e.preventDefault(); if (++depth === 1) $("dropall").hidden = false; });
 addEventListener("dragover", e => { if (hasFile(e)) e.preventDefault(); });
 addEventListener("dragleave", e => { if (!hasFile(e)) return; if (--depth <= 0) { depth = 0; $("dropall").hidden = true; } });
-addEventListener("drop", e => { if (!hasFile(e)) return; e.preventDefault(); depth = 0; $("dropall").hidden = true; const f = e.dataTransfer.files[0]; if (st.data) back(); open(f); });
+addEventListener("drop", async e => { if (!hasFile(e)) return; e.preventDefault(); depth = 0; $("dropall").hidden = true; const dt = e.dataTransfer, input = dropped(dt); if (st.data) back(); open(await input); });
 
 document.fonts.ready.then(() => { applyLang(); landingDemo(); });

@@ -168,7 +168,7 @@ const EN = {
 export function activitiesFromCSV(text) {
   text = text.replace(/^﻿/, "");
   const rows = parseCSV(text, detectDelimiter(text));
-  if (rows.length < 2) return { activities: [], skipped: 0, reason: "EMPTY_CSV" };
+  if (rows.length < 2) return { activities: [], skipped: 0, rows: 0, reason: "EMPTY_CSV" };
   const head = rows[0].map(h => h.trim().toLowerCase());
   const body = rows.slice(1).filter(r => r.length >= 4);
 
@@ -193,6 +193,8 @@ export function activitiesFromCSV(text) {
     let best = -1, bestRate = 0;
     for (let c = 0; c < head.length; c++) { const r = rate(c); if (r > bestRate) { bestRate = r; best = c; } }
     if (bestRate >= .6) col.date = best;
+    // no date column at all, and none of Strava's headers: this is some other CSV (profile.csv, a spreadsheet…)
+    else if (!english && head.length < 20 && !byName["activity id"] && !byName["activity type"]) return { activities: [], skipped: body.length, rows: body.length, reason: "NOT_ACTIVITIES" };
   }
   // Find the filename column by content too.
   const fileLike = v => /\.(fit|gpx|tcx)(\.gz)?$/i.test(v || "");
@@ -220,7 +222,7 @@ export function activitiesFromCSV(text) {
       dist: Math.max(0, dist), moving, elapsed, elev, hr, cal, file: get(r, "file").trim(),
     });
   });
-  return { activities: out, skipped };
+  return { activities: out, skipped, rows: body.length };
 }
 
 /* ---------- activity files (fallback + routes) ---------- */
@@ -302,13 +304,44 @@ function summarise(f, path) {
 
 const isActFile = n => /\.(fit|gpx|tcx)(\.gz)?$/i.test(n) && !/__MACOSX/.test(n);
 
-export async function readExport(file, onProgress = () => {}) {
+// Why a file could not be used. `code` picks the message shown; `diag` holds only coarse, anonymous
+// facts (file extension, size range, counts in ranges) that help understand failures. Never names or data.
+export class ExportError extends Error {
+  constructor(code, diag = {}) { super(code); this.code = code; this.diag = diag; }
+}
+const extOf = n => (/\.([a-z0-9]{1,12})$/i.exec(n || "")?.[1] || "none").toLowerCase();
+const range = n => (n === 0 ? "0" : n < 10 ? "1-9" : n < 100 ? "10-99" : n < 1000 ? "100-999" : "1000+");
+const sizeRange = b => { const m = b / 1048576; return m < 1 ? "<1MB" : m < 10 ? "1-10MB" : m < 100 ? "10-100MB" : m < 1000 ? "100MB-1GB" : "1GB+"; };
+
+// An unzipped export folder (picked or dropped) behaves like a zip: a list of names and a reader.
+function folderZip(list) {
+  const map = new Map(list.map(({ file, path }) => [path.replace(/^\.?\/+/, ""), file]));
+  return { names: [...map.keys()], read: async p => { const f = map.get(p); return f ? new Uint8Array(await f.arrayBuffer()) : null; } };
+}
+
+// input: a File (zip or activities.csv), or a list of { file, path } from an unzipped folder.
+export async function readExport(input, onProgress = () => {}) {
+  if (Array.isArray(input)) {
+    if (input.length === 1) return readExport(input[0].file, onProgress);
+    const diag = { input: "folder", files: range(input.length) };
+    return fromZip(folderZip(input), onProgress, diag);
+  }
+  const file = input, ext = extOf(file.name);
+  const diag = { input: "file", ext, size: sizeRange(file.size) };
   // A bare activities.csv works too.
-  if (/\.csv$/i.test(file.name)) {
+  if (ext === "csv") {
     const r = activitiesFromCSV(await file.text());
+    if (!r.activities.length) throw new ExportError(r.reason === "NOT_ACTIVITIES" ? "WRONG_CSV" : r.rows ? "CSV_UNREADABLE" : "EMPTY", { ...diag, rows: range(r.rows || 0) });
     return { ...r, firstName: "", base: "", zip: null, source: "csv" };
   }
-  const zip = await openZip(file);
+  if (/^(fit|gpx|tcx|gz)$/.test(ext)) throw new ExportError("ONE_ACTIVITY", diag);
+  if (/^(crdownload|part|partial|download|opdownload|tmp)$/.test(ext)) throw new ExportError("INCOMPLETE", diag);
+  let zip;
+  try { zip = await openZip(file); } catch { throw new ExportError(ext === "zip" ? "BROKEN_ZIP" : "WRONG_FILE", diag); }
+  return fromZip(zip, onProgress, diag);
+}
+
+async function fromZip(zip, onProgress, diag) {
   const names = zip.names.filter(n => !/(^|\/)__MACOSX\//.test(n));
 
   // Strava export zipped inside another zip (some phones / download managers do this).
@@ -316,7 +349,7 @@ export async function readExport(file, onProgress = () => {}) {
     const inner = names.find(n => /\.zip$/i.test(n));
     if (inner) {
       const bytes = await zip.read(inner);
-      return readExport(new File([bytes], inner.split("/").pop()), onProgress);
+      try { return await readExport(new File([bytes], inner.split("/").pop()), onProgress); } catch (e) { if (e instanceof ExportError) e.diag.nested = true; throw e; }
     }
   }
 
@@ -335,6 +368,7 @@ export async function readExport(file, onProgress = () => {}) {
 
   let result = { activities: [], skipped: 0 };
   if (key) result = activitiesFromCSV(strFromU8(await zip.read(key)));
+  const csvRows = result.rows || 0;
 
   // Fallback: build activities straight from the GPX / TCX / FIT files.
   if (!result.activities.length) {
@@ -345,6 +379,12 @@ export async function readExport(file, onProgress = () => {}) {
       if (i % 20 === 0) { onProgress(i, files.length); await new Promise(r => setTimeout(r)); }
     }
     result = { activities: acts, skipped: result.skipped, source: "files" };
+    if (!acts.length) {
+      const d = { ...diag, hasCsv: !!key, rows: range(csvRows), actFiles: range(files.length), entries: range(names.length) };
+      if (!key && !files.length) throw new ExportError("NOT_STRAVA", d);
+      if (key && !csvRows && !files.length) throw new ExportError("EMPTY", d);
+      throw new ExportError(key ? "CSV_UNREADABLE" : "FILES_UNREADABLE", d);
+    }
   }
 
   // Map lowercased paths so a Filename that differs in case or folder still resolves.
