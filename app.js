@@ -76,6 +76,17 @@ if (isPhone && !inApp && !sessionStorage.getItem("yr-mobnote")) {
 }
 if (DONATE?.qr) {
   $("dnqr").src = $("dnsave").href = DONATE.qr;
+  // did anyone reach the QR? once per visit, when at least half of it is on screen
+  const seen = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    seen.disconnect();
+    if (!sessionStorage.getItem("yr-dnview")) { sessionStorage.setItem("yr-dnview", "1"); track("donate-view", { page: $("recap").hidden ? "home" : "studio" }); }
+  }, { threshold: .5 });
+  seen.observe($("dnqr"));
+  $("dnsave").addEventListener("click", () => track("donate-save", { how: "button" }));
+  // long-press "save image" on phones, right-click on computers
+  $("dnqr").addEventListener("contextmenu", () => track("donate-save", { how: "image" }));
+  $("dnqr").addEventListener("click", () => track("donate-save", { how: "tap" }));
 } else $("donate").hidden = true;
 document.querySelectorAll(".appname").forEach(e => (e.textContent = APP_NAME));
 
