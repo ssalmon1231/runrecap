@@ -24,14 +24,44 @@ const T = () => STR[st.lang];
 startBackground($("bg"));
 /* phones: the Strava app has no export, so point people to a browser or a computer */
 const isPhone = matchMedia("(pointer:coarse)").matches && Math.min(screen.width, screen.height) < 820;
-if (isPhone && !sessionStorage.getItem("yr-mobnote")) {
+const UA = navigator.userAgent;
+const isIOS = /iP(hone|ad|od)/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+const isAndroid = /Android/i.test(UA);
+const device = isIOS ? "ios" : isAndroid ? "android" : "desktop";
+const SITE = SITE_URL ? "https://" + SITE_URL + "/" : location.href.split("#")[0];
+// Browsers built into social apps often can't pick files or save downloads: send people to the real browser.
+const inApp = ([["Messenger", /MessengerForiOS|MessengerLite|Orca-Android|FB_IAB\/(MESSENGER|Orca)/i], ["Instagram", /Instagram/], ["Threads", /Barcelona/],
+  ["Facebook", /FBAN|FBAV|FB_IAB|FBIOS|FB4A/], ["Zalo", /Zalo/i], ["TikTok", /TikTok|musical_ly|Bytedance|trill_/i], ["LINE", /\bLine\//],
+  ["Telegram", /Telegram/i], ["app", isAndroid ? /; wv\)/ : /^$/]].find(([, re]) => re.test(UA)) || [""])[0];
+const browserName = isIOS ? "Safari" : "Chrome";
+function inappUI() {
+  if (!inApp) return;
+  const t = T(), v = { app: inApp === "app" ? (st.lang === "vi" ? "ứng dụng này" : "this app") : inApp, browser: browserName };
+  $("iatitle").textContent = fill(t.iaTitle, v); $("iatext").textContent = fill(t.iaText, v);
+  $("iaopen").textContent = fill(t.iaOpen, v); $("iahow").textContent = isIOS ? t.iaHowIOS : t.iaHowAndroid;
+}
+if (inApp) {
+  $("inapp").hidden = false;
+  track("inapp", { app: inApp, device });
+  const bare = SITE.replace(/^https?:\/\//, "");
+  $("iaopen").href = isAndroid ? `intent://${bare}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(SITE)};end`
+    : isIOS ? "x-safari-" + SITE : SITE;
+  $("iaopen").onclick = () => track("inapp-open", { app: inApp });
+  $("iacopy").onclick = async e => {
+    track("inapp-copy", { app: inApp });
+    const btn = e.currentTarget;
+    try { await navigator.clipboard.writeText(SITE); } catch { prompt("", SITE); return; }
+    btn.textContent = fill(T().iaCopied, { browser: browserName }); setTimeout(() => (btn.textContent = T().iaCopy), 2600);
+  };
+}
+if (isPhone && !inApp && !sessionStorage.getItem("yr-mobnote")) {
   $("mobnote").hidden = false;
   $("mnx").onclick = () => { $("mobnote").hidden = true; sessionStorage.setItem("yr-mobnote", "1"); };
   const copy = async (text, btn) => {
     try { await navigator.clipboard.writeText(text); } catch { prompt("", text); return; }
     const old = btn.textContent; btn.textContent = T().mobCopied; setTimeout(() => (btn.textContent = T()[btn.dataset.t] || old), 2200);
   };
-  const site = SITE_URL ? "https://" + SITE_URL + "/" : location.href.split("#")[0];
+  const site = SITE;
   $("mnurl").textContent = site.replace(/^https?:\/\//, "").replace(/\/$/, "");
   $("mncopy").onclick = e => { track("mob-copy-strava"); copy("https://www.strava.com/account", e.currentTarget); };
   // share sheet first (Zalo, Messenger, mail to yourself), copying the link as a fallback
@@ -65,7 +95,7 @@ function applyLang() {
   $("feats").innerHTML = t.feats.map(([h, p], i) => `<div class="tile"><span class="n">0${i + 1}</span><h3>${h}</h3><p>${p}</p></div>`).join("");
   renderGuide($("guide"), t);
   $("demosound")?.refresh?.();
-  photoUI(); musUI(); if (lastErr) showError(lastErr);
+  photoUI(); musUI(); inappUI(); vfabUI(); if (lastErr) showError(lastErr);
   if (st.data) { controls(); found(); }
 }
 document.querySelectorAll("#uilang button").forEach(b => (b.onclick = () => {
@@ -156,6 +186,7 @@ const player = createStory($("player"), { duration: 6000, onChange: i => {
 
 /* ---------- background music: preview while editing, pick the section ---------- */
 const mus = new Audio(); mus.preload = "none";
+const seekMus = t => { try { mus.currentTime = t; } catch { /* not loaded yet */ } };
 st.musStart = 0;
 const segLen = () => Math.max(1, st.cards?.length || 1) * CARD_SEC + TAIL_SEC;
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -174,21 +205,21 @@ function musSync(seek) {
   $("musbox").hidden = !$("music").checked;
   if (!$("music").checked) { mus.pause(); return; }
   if (!mus.src) { mus.src = MUSIC.src; seek = true; }
-  if (seek) mus.currentTime = st.musStart;
+  if (seek) seekMus(st.musStart);
   if (musWanted()) mus.play().catch(() => {}); else mus.pause();
   musUI();
 }
 mus.addEventListener("timeupdate", () => {
   // keep the preview inside the chosen section, looping like the video would
-  if (mus.currentTime >= st.musStart + segLen() || mus.currentTime < st.musStart - 1) mus.currentTime = st.musStart;
+  if (mus.currentTime >= st.musStart + segLen() || mus.currentTime < st.musStart - 1) seekMus(st.musStart);
   musUI();
 });
-mus.addEventListener("ended", () => { mus.currentTime = st.musStart; if (musWanted()) mus.play().catch(() => {}); });
+mus.addEventListener("ended", () => { seekMus(st.musStart); if (musWanted()) mus.play().catch(() => {}); });
 $("music").addEventListener("change", () => { musSync(true); if ($("music").checked) track("music-on"); });
 new ResizeObserver(() => musUI()).observe($("mtrack"));
 $("musstart").addEventListener("input", e => {
   st.musStart = +e.target.value; mus.src || (mus.src = MUSIC.src);
-  mus.currentTime = st.musStart; musUI();
+  seekMus(st.musStart); musUI();
   if ($("music").checked && !$("recap").hidden) mus.play().catch(() => {});
 });
 document.addEventListener("visibilitychange", () => musSync(false));
@@ -279,6 +310,7 @@ async function draw(keep = false) {
   st.cards = buildCards(s, st.name, st.routes);
   const has = st.cards.length > 0;
   ["mkvideo", "vidone", "saveone", "saveall"].forEach(k => ($(k).disabled = !has));
+  vfabUI();
   if (!has) { $("rstatus").textContent = fill(T().noActsYear, { year: st.year }); $("strip").replaceChildren(); return; }
   player.set(st.cards, keep);
   musUI();
@@ -316,31 +348,42 @@ function shareable(out) {
   const file = out && new File([out.blob], out.name, { type: out.blob.type });
   return file && matchMedia("(pointer:coarse)").matches && navigator.canShare?.({ files: [file] }) ? file : null;
 }
-function offerShare(out) {
-  const file = shareable(out), btn = $("share");
-  btn.hidden = !file;
-  btn.onclick = file ? () => { track("share-video"); navigator.share({ files: [file] }).catch(() => {}); } : null;
+// iPhone downloads land in Files, not Photos, so there the video is saved through the share sheet ("Save Video").
+const canShareFiles = (() => { try { return isIOS && !!navigator.canShare?.({ files: [new File([""], "a.mp4", { type: "video/mp4" })] }); } catch { return false; } })();
+async function shareOut(file, out) {
+  try { await navigator.share({ files: [file] }); } catch (e) { if (e?.name !== "AbortError") dl(out.blob, out.name); }
 }
-/* popup after a successful video download: next steps */
+function offerShare(out) {
+  const file = shareable(out), btn = $("share"), lab = btn.querySelector("span");
+  btn.hidden = !file;
+  lab.dataset.t = canShareFiles ? "shareIOS" : "share"; lab.textContent = T()[lab.dataset.t];
+  btn.onclick = file ? () => { track(canShareFiles ? "save-video" : "share-video"); shareOut(file, out); } : null;
+}
+/* popup after a finished video: save it (iPhone) and next steps */
 function showDone(out) {
-  const m = $("done"), file = shareable(out);
+  const m = $("done"), file = shareable(out), ios = canShareFiles && !!file, t = T();
+  $("dnt").textContent = ios ? t.doneTitleIOS : t.doneTitle;
+  $("dsub").textContent = ios ? t.doneTextIOS : t.doneText;
+  $("dsharet").textContent = ios ? t.doneSaveIOS : t.doneShare;
   $("dshare").hidden = !file;
-  $("dshare").onclick = file ? () => { track("share-video"); navigator.share({ files: [file] }).catch(() => {}); } : null;
+  $("dshare").onclick = file ? () => { track(ios ? "save-video" : "share-video"); shareOut(file, out); } : null;
+  $("dsave").hidden = !ios;
+  $("dsave").onclick = () => { track("save-file"); dl(out.blob, out.name); };
   $("ddonate").hidden = !DONATE?.qr;
   m.hidden = false; requestAnimationFrame(() => m.classList.add("in"));
-  player.pause(true);
-  $("dclose").focus();
+  player.pause(true); vfabUI();
+  (ios ? $("dshare") : $("dclose")).focus();
 }
 function hideDone() {
   const m = $("done"); if (m.hidden) return;
-  m.classList.remove("in"); setTimeout(() => (m.hidden = true), 250); player.pause(false);
+  m.classList.remove("in"); setTimeout(() => { m.hidden = true; vfabUI(); }, 250); player.pause(false);
 }
 $("dclose").onclick = hideDone;
 $("done").onclick = e => { if (e.target.id === "done") hideDone(); };
 addEventListener("keydown", e => { if (e.key === "Escape") hideDone(); });
 $("dimgs").onclick = () => { hideDone(); $("saveall").click(); };
 $("dsite").onclick = async e => {
-  const url = SITE_URL ? "https://" + SITE_URL + "/" : location.href.split("#")[0];
+  const url = SITE;
   track("share-site");
   if (navigator.share && matchMedia("(pointer:coarse)").matches) return navigator.share({ title: document.title, url }).catch(() => {});
   const btn = e.currentTarget;
@@ -348,35 +391,93 @@ $("dsite").onclick = async e => {
 };
 $("ddonate").onclick = () => { track("donate-click"); hideDone(); $("donate").scrollIntoView({ behavior: "smooth" }); };
 $("dagain").onclick = () => { hideDone(); $("themes").scrollIntoView({ behavior: "smooth", block: "center" }); };
-let busy = false;
+let busy = false, job = null;
+const bucket = p => { const q = Math.min(3, Math.floor(p * 4)) * 25; return `${q}-${q + 25}`; };
+async function wakeLock() { try { return await navigator.wakeLock?.request("screen"); } catch { return null; } }
+function vjobUI() {
+  if (!job) return;
+  const t = T(), pct = Math.round(job.p * 100);
+  $("vprog").firstElementChild.style.width = (job.p * 100).toFixed(1) + "%";
+  $("vpct").textContent = pct + "%";
+  $("veta").textContent = job.eta == null ? t.videoEtaWait : fill(t.videoEta, { t: mmss(Math.max(1, Math.ceil(job.eta))) });
+  $("vkeep").textContent = job.slow ? t.videoSlow : t.videoKeep;
+  $("vkeep").classList.toggle("warn", !!job.slow);
+  vfabUI();
+}
 async function video(cards, name) {
   if (busy) return;
+  const t = T(), type = cards.length > 1 ? "full" : "one", theme = THEMES[st.theme].id, music = $("music").checked;
+  const enc = typeof VideoEncoder !== "undefined" ? "webcodecs" : "mediarecorder", app = inApp ? { app: inApp } : {};
+  const btns = [$("mkvideo"), $("vidone")], t0 = performance.now();
   let done = null;
-  const t = T(), btns = [$("mkvideo"), $("vidone")], bar = $("vprog");
-  const t0 = performance.now();
-  busy = true; btns.forEach(b => (b.disabled = true)); $("share").hidden = true; bar.hidden = false; player.pause(true);
-  const prog = p => { bar.firstElementChild.style.width = (p * 100).toFixed(1) + "%"; $("rstatus").textContent = fill(T().videoMaking, { p: Math.round(p * 100) }); };
+  job = { ac: new AbortController(), p: 0, eta: null, slow: false, hidden: false, lock: null, shown: 0 };
+  busy = true; btns.forEach(b => (b.disabled = true)); $("share").hidden = true; player.pause(true);
+  $("rstatus").textContent = ""; $("vjob").hidden = false; vjobUI();
+  track("video-start", { type, theme, music, device, enc, ...app });
+  job.lock = await wakeLock();
+  const prog = p => {
+    job.p = p;
+    const el = (performance.now() - t0) / 1000;
+    // remaining time from the average speed so far, smoothed so the number doesn't jump around
+    if (p > .05 && el > 2.5) { const rem = el * (1 - p) / p; job.eta = job.eta == null ? rem : job.eta * .85 + rem * .15; }
+    if (performance.now() - job.shown > 250 || p >= 1) { job.shown = performance.now(); vjobUI(); }
+  };
   try {
     const { makeVideo } = await import("./video.js");
-    const out = await makeVideo({ cards, host: $("render"), music: $("music").checked, musicStart: st.musStart, name, onProgress: prog });
-    $("rstatus").textContent = out.noMusic ? t.videoNoMusic : t.videoDone;
-    track("video-ok", { type: cards.length > 1 ? "full" : "one", theme: THEMES[st.theme].id, music: $("music").checked && !out.noMusic, seconds: Math.round((performance.now() - t0) / 1000) });
+    const out = await makeVideo({ cards, host: $("render"), music, musicStart: st.musStart, name, onProgress: prog, signal: job.ac.signal, autoDownload: !canShareFiles });
+    $("rstatus").textContent = canShareFiles ? t.videoReadyIOS : out.noMusic ? t.videoNoMusic : t.videoDone;
+    track("video-ok", { type, theme, music: music && !out.noMusic, seconds: Math.round((performance.now() - t0) / 1000), device, enc: out.enc, ...app });
     offerShare(out);
     done = out;
   } catch (e) {
-    console.error(e);
-    $("rstatus").textContent = t.videoFail;
-    track("video-fail", { type: cards.length > 1 ? "full" : "one", reason: String(e?.message || e).slice(0, 40) });
+    if (e?.code === "CANCELLED") {
+      $("rstatus").textContent = t.videoCancelled;
+      track("video-cancel", { type, p: bucket(job.p), device, ...app });
+    } else {
+      console.error(e);
+      $("rstatus").textContent = inApp ? t.videoFailInApp : t.videoFail;
+      track("video-fail", { type, reason: String(e?.message || e).slice(0, 40), device, enc, p: bucket(job.p), ...app });
+    }
   } finally {
-    busy = false; btns.forEach(b => (b.disabled = false)); setTimeout(() => (bar.hidden = true), 1500); player.pause(false);
+    job.lock?.release().catch(() => {});
+    busy = false; btns.forEach(b => (b.disabled = false)); player.pause(false);
+    setTimeout(() => { if (!busy) $("vjob").hidden = true; }, done ? 900 : 0);
+    vfabUI();
     if (done) setTimeout(() => showDone(done), 400);
   }
 }
+$("vcancel").onclick = () => job?.ac.abort();
+// a hidden tab renders very slowly (and iPhone pauses it): note it, and keep the screen awake again on return
+document.addEventListener("visibilitychange", async () => {
+  if (!busy) return;
+  if (document.hidden) {
+    if (!job.hidden) { job.hidden = true; track("video-hidden", { p: bucket(job.p), device }); }
+  } else {
+    job.slow = true; vjobUI();
+    job.lock = await wakeLock();
+  }
+});
+addEventListener("beforeunload", e => { if (busy) { e.preventDefault(); e.returnValue = ""; } });
+/* floating "make video" button while the actions panel is out of view */
+let mkSeen = true;
+function vfabUI() {
+  const show = !$("recap").hidden && !mkSeen && st.cards.length > 0 && $("done").hidden;
+  $("vfab").hidden = !show;
+  if (!show) return;
+  $("vfab").classList.toggle("busy", busy);
+  $("vfab").querySelector(".vff").style.width = busy ? (job.p * 100).toFixed(1) + "%" : "0";
+  $("vfabt").textContent = busy ? fill(T().vfabMaking, { p: Math.round(job.p * 100) }) : T().video;
+}
+new IntersectionObserver(es => { mkSeen = es[es.length - 1].isIntersecting; vfabUI(); }, { rootMargin: "0px 0px -60px 0px" }).observe($("mkvideo"));
+$("vfabbtn").onclick = () => {
+  if (!busy) { track("video-fab"); $("mkvideo").click(); }
+  $("mkvideo").scrollIntoView({ behavior: "smooth", block: "center" });
+};
 $("mkvideo").onclick = () => video(st.cards, fileBase());
 $("vidone").onclick = () => { const i = player.index, c = st.cards[i]; video([c], `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}`); };
 
 /* ---------- navigation, drag and drop ---------- */
-const back = e => { e?.preventDefault(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); musSync(false); if (dv?.autoplay) dv.play().catch(() => {}); status(""); $("file").value = ""; };
+const back = e => { e?.preventDefault(); job?.ac.abort(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); musSync(false); if (dv?.autoplay) dv.play().catch(() => {}); status(""); $("file").value = ""; vfabUI(); };
 $("again").onclick = back; $("home").onclick = back;
 let depth = 0;
 const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");

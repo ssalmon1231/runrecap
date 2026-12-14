@@ -76,12 +76,17 @@ function drawMover(ctx, m, t) {
   ctx.restore();
 }
 
+let warmed = false;
 async function renderLayers(host, html, animate = true) {
   host.innerHTML = html;
   const node = host.firstElementChild;
   await document.fonts.ready;
   // Safari (and every iPhone browser) can leave fonts or photos out of the first render: render once to warm up.
-  if (/Apple/.test(navigator.vendor)) await htmlToImage.toCanvas(node, opts()).then(c => (c.width = c.height = 0)).catch(() => {});
+  // Fonts stay loaded after that, so only the first card and cards with a photo need it.
+  if (/Apple/.test(navigator.vendor) && (!warmed || node.querySelector("img"))) {
+    await htmlToImage.toCanvas(node, opts()).then(c => (c.width = c.height = 0)).catch(() => {});
+    warmed = true;
+  }
   const movers = animate ? [...node.querySelectorAll(MOVERS)] : [];
   let base = null, mid = null;
   const mv = [], mvShape = [];
@@ -89,9 +94,12 @@ async function renderLayers(host, html, animate = true) {
   if (movers.length) {
     // Paint order, as in the card: background, moving light and texture, the still texture with grain,
     // moving shapes, then the still content on top.
-    node.classList.add("layer-base");
-    base = await htmlToImage.toCanvas(node, opts());
-    node.classList.remove("layer-base");
+    // the background alone, from an empty box with the card's colours (much cheaper than the whole card)
+    const bx = document.createElement("div");
+    bx.setAttribute("style", (node.getAttribute("style") || "") + `;width:${W}px;height:${H}px;background:var(--bg)`);
+    host.append(bx);
+    base = await htmlToImage.toCanvas(bx, opts());
+    bx.remove();
     let orbs = 0;
     for (const el of movers) (el.closest(".yc-shapes") ? mvShape : mv).push(await renderMover(host, node, el, el.classList.contains("fx-orb") ? orbs++ : 0));
     // take them out of the card (hiding SVG parts with CSS does not stop html-to-image from painting them)
@@ -116,7 +124,7 @@ async function renderLayers(host, html, animate = true) {
   host.innerHTML = "";
   return { base, mv, mid, mvShape, bg, fg };
 }
-const freeLayers = L => [L?.base, L?.mid, L?.bg, ...(L?.fg || []), ...[...(L?.mv || []), ...(L?.mvShape || [])].map(m => m?.img)].forEach(c => c && (c.width = c.height = 0));
+const freeLayers = L => [L?.base, L?.mid, L?.bg, L?.frame, ...(L?.fg || []), ...[...(L?.mv || []), ...(L?.mvShape || [])].map(m => m?.img)].forEach(c => c && (c.width = c.height = 0));
 
 // Keep only the painted part of a transparent layer. Ten cards of full-size layers would need
 // ~400 MB of canvas memory, which is more than iPhone Safari allows.
@@ -135,17 +143,29 @@ function crop(cv) {
   return out;
 }
 
+// The moving background is slow, so it is re-composed 10 times a second rather than every frame.
+// That keeps the per-frame cost close to a still background, which matters on phones.
+const BG_FPS = 10;
+function still(L, t) {
+  const slot = Math.floor(t * BG_FPS);
+  if (L.slot === slot) return L.frame;
+  if (!L.frame) { L.frame = document.createElement("canvas"); L.frame.width = W; L.frame.height = H; }
+  const c = L.frame.getContext("2d"), tt = slot / BG_FPS;
+  c.clearRect(0, 0, W, H);
+  c.drawImage(L.base, 0, 0);
+  L.mv.forEach(m => drawMover(c, m, tt));
+  if (L.mid) c.drawImage(L.mid, 0, 0);
+  L.mvShape.forEach(m => drawMover(c, m, tt));
+  c.drawImage(L.bg, 0, 0);
+  L.slot = slot;
+  return L.frame;
+}
+
 function drawCard(ctx, L, t) {
   const z = 1.14 - .14 * easeOut(Math.min(1, t / 1.3)) + .025 * Math.min(1, t / DUR);
   ctx.save();
   ctx.translate(W / 2, H / 2); ctx.scale(z, z); ctx.translate(-W / 2, -H / 2);
-  if (L.base) {
-    ctx.drawImage(L.base, 0, 0);
-    L.mv.forEach(m => drawMover(ctx, m, t));
-    if (L.mid) ctx.drawImage(L.mid, 0, 0);
-    L.mvShape.forEach(m => drawMover(ctx, m, t));
-  }
-  ctx.drawImage(L.bg, 0, 0);
+  ctx.drawImage(L.base ? still(L, t) : L.bg, 0, 0);
   ctx.restore();
   L.fg.forEach((img, k) => {
     const tk = t - (.3 + .5 * k);
@@ -217,11 +237,24 @@ async function pickAudioCodec() {
   return null;
 }
 
-export async function makeVideo({ cards, host, music = true, musicStart = 0, name = "recap", onProgress = () => {} }) {
+const cancelled = () => Object.assign(new Error("CANCELLED"), { code: "CANCELLED" });
+
+export async function makeVideo({ cards, host, music = true, musicStart = 0, name = "recap", onProgress = () => {}, signal, autoDownload = true }) {
+  warmed = false;
+  const layers = new Array(cards.length).fill(null);
+  try {
+    return await encode({ cards, host, music, musicStart, name, onProgress, signal, autoDownload, layers });
+  } finally {
+    layers.forEach(l => l && freeLayers(l));
+  }
+}
+
+async function encode({ cards, host, music, musicStart, name, onProgress, signal, autoDownload, layers }) {
+  const stop = () => { if (signal?.aborted) throw cancelled(); };
   const total = cards.length * DUR + TAIL, frames = Math.round(total * FPS);
   // Decode the music first, so the full decoded track is freed before the card layers take memory.
   const audio = music ? await makeMusic(total, musicStart).catch(() => null) : null;
-  const layers = new Array(cards.length).fill(null);
+  stop();
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
 
@@ -241,6 +274,7 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
     onProgress(.02);
     for (let f = 0; f < frames; f++) {
       if (err) throw err;
+      if (signal?.aborted) { try { ve.close(); } catch { /* closed */ } throw cancelled(); }
       const idx = Math.min(cards.length - 1, Math.floor(f / FPS / DUR));
       if (!layers[idx]) {
         layers[idx] = await renderLayers(host, cards[idx].html, true);
@@ -270,14 +304,15 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
     muxer.finalize();
     onProgress(1);
     const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
-    download(blob, name + ".mp4");
-    return { blob, name: name + ".mp4", noMusic: music && (!audio || !acodec) };
+    if (autoDownload) download(blob, name + ".mp4");
+    return { blob, name: name + ".mp4", noMusic: music && (!audio || !acodec), enc: "webcodecs" };
   }
 
   // Fallback: record the canvas in real time. Every card has to be ready up front, so the
   // backgrounds stay still here to keep memory low.
   if (typeof MediaRecorder === "undefined" || !canvas.captureStream) throw new Error("NO_VIDEO");
   for (let i = 0; i < cards.length; i++) {
+    stop();
     layers[i] = await renderLayers(host, cards[i].html, false);
     onProgress(.35 * (i + 1) / cards.length);
   }
@@ -295,8 +330,10 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
   const done = new Promise(r => (rec.onstop = r));
   rec.start(500);
   const t0 = performance.now();
+  let aborted = false;
   await new Promise(resolve => {
     const tick = () => {
+      if (signal?.aborted) { aborted = true; return resolve(); }
       const t = (performance.now() - t0) / 1000;
       drawFrame(ctx, layers, Math.min(t, total));
       onProgress(.35 + .6 * Math.min(1, t / total));
@@ -305,8 +342,10 @@ export async function makeVideo({ cards, host, music = true, musicStart = 0, nam
     tick();
   });
   rec.stop(); await done; actx?.close();
+  stream.getTracks().forEach(t => t.stop());
+  if (aborted) throw cancelled();
   onProgress(1);
   const blob = new Blob(chunks, { type: type || "video/webm" }), file = name + (type.includes("mp4") ? ".mp4" : ".webm");
-  download(blob, file);
-  return { blob, name: file, noMusic: music && !audio };
+  if (autoDownload) download(blob, file);
+  return { blob, name: file, noMusic: music && !audio, enc: "mediarecorder" };
 }

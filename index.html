@@ -39,6 +39,12 @@
 <p class="kicker"><span class="dot"></span><span data-t="tagline"></span></p>
 <h1 class="hh" id="hh"></h1>
 <p class="lead" data-t="heroText"></p>
+<div class="inapp" id="inapp" hidden role="alert">
+<b class="ia-t"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22zm1 15h-2v-2h2zm0-4h-2V9h2z"/></svg><span id="iatitle"></span></b>
+<p id="iatext"></p>
+<div class="eb"><a class="btn primary sm" id="iaopen" href="#"></a><button class="btn ghost sm" id="iacopy" type="button" data-t="iaCopy"></button></div>
+<small id="iahow"></small>
+</div>
 <div class="mobnote" id="mobnote" hidden role="note" aria-labelledby="mntitle">
 <button class="mn-x" id="mnx" type="button" aria-label="Close">×</button>
 <div class="mn-head"><span class="mn-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10H4zm-2 12h20v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z"/></svg></span>
@@ -103,8 +109,14 @@
 <div class="grp"><span class="lab" data-t="photo"></span>
 <div class="phrow"><img id="phprev" alt="" hidden><label class="btn ghost" for="ph" id="phbtn"></label><input id="ph" type="file" accept="image/*" hidden><button class="link" id="phdel" type="button" hidden data-t="photoDel"></button></div>
 <small class="phhint" data-t="photoHint"></small></div>
-<div class="actions">
+<div class="actions" id="actions">
 <button class="btn primary wide" id="mkvideo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="video"></span></button>
+<div class="vjob" id="vjob" hidden>
+<div class="vprog" id="vprog"><i></i></div>
+<div class="vjrow"><b id="vpct">0%</b><span id="veta"></span><button class="btn ghost sm" id="vcancel" type="button" data-t="videoCancel"></button></div>
+<small class="vkeep" id="vkeep" data-t="videoKeep"></small>
+</div>
+<p class="status" id="rstatus" role="status" aria-live="polite"></p>
 <label class="toggle"><input type="checkbox" id="music"><span></span><em data-t="music"></em></label>
 <div class="mus" id="musbox" hidden>
 <div class="mushead"><span class="lab" data-t="musPick"></span><span class="mustime" id="mustime">0:00 – 0:45</span></div>
@@ -115,8 +127,6 @@
 <div class="row"><button class="btn ghost" id="saveone" data-t="saveOne"></button><button class="btn ghost" id="saveall" data-t="saveAll"></button></div>
 <button class="btn ghost wide" id="vidone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="videoOne"></span></button>
 <button class="btn primary wide" id="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span data-t="share"></span></button>
-<div class="vprog" id="vprog" hidden><i></i></div>
-<p class="status" id="rstatus" role="status" aria-live="polite"></p>
 </div>
 <div class="strip" id="strip"></div>
 </aside>
@@ -139,11 +149,12 @@
 <div class="sheet">
 <button class="mn-x" id="dclose" aria-label="Close">×</button>
 <div class="okc" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg></div>
-<h3 id="dnt" data-t="doneTitle"></h3>
-<p class="dsub" data-t="doneText"></p>
+<h3 id="dnt"></h3>
+<p class="dsub" id="dsub"></p>
 <p class="dtag"><span>#RunRecap</span><span>#TongKetNam2026</span><span>#chaybo</span></p>
 <div class="dbtns">
-<button class="btn primary" id="dshare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span data-t="doneShare"></span></button>
+<button class="btn primary" id="dshare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span id="dsharet"></span></button>
+<button class="btn ghost" id="dsave" hidden data-t="doneSave"></button>
 <button class="btn ghost" id="dimgs" data-t="doneImgs"></button>
 <button class="btn ghost" id="dsite" data-t="doneSite"></button>
 <button class="btn ghost" id="ddonate" data-t="doneDonate"></button>
@@ -151,6 +162,7 @@
 <button class="link dagain" id="dagain" data-t="doneAgain"></button>
 </div>
 </div>
+<div class="vfab" id="vfab" hidden><button class="btn primary" id="vfabbtn" type="button"><i class="vff"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="vfabt"></span></button></div>
 <div id="render" aria-hidden="true"></div>
 <div id="dropall" hidden><span data-t="dropTitle"></span></div>
 <script src="vendor/html-to-image.js"></script>
