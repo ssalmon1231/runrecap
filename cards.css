@@ -10,6 +10,8 @@
 .yc-fx .fx-vig{position:absolute;inset:0;display:block;background:radial-gradient(ellipse 85% 70% at 50% 45%,transparent 55%,rgba(0,0,0,.16) 100%)}
 .yc-brand{position:absolute;bottom:64px;left:0;right:0;z-index:2;display:flex;justify-content:center;align-items:center;gap:12px;font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:38px;text-transform:uppercase;letter-spacing:.03em;opacity:.9}
 .yc-brand .mark{width:44px;height:44px}
+/* the site address on every exported image and video, so a shared story leads back here */
+.yc-brand .yc-url{margin-left:6px;padding-left:18px;border-left:3px solid currentColor;font-family:"Be Vietnam Pro",sans-serif;font-weight:700;font-size:30px;text-transform:none;letter-spacing:0;opacity:.85}
 .yc-body>*{flex-shrink:0}
 .yc-body{position:absolute;z-index:1;left:80px;right:80px;top:150px;bottom:160px;display:flex;flex-direction:column;justify-content:center;gap:28px}
 

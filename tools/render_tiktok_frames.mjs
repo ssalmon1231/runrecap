@@ -103,6 +103,7 @@ async function main() {
   const audioPath = path.resolve(getArg("--audio"));
   const outPath = path.resolve(getArg("--out"));
   const coverPath = getArg("--cover") ? path.resolve(getArg("--cover")) : "";
+  const stageRel = getArg("--stage", "tools/tiktok_stage.html").replace(/^\/+/, "");
   const fps = Number(getArg("--fps", "30"));
 
   const timeline = JSON.parse(fs.readFileSync(timelinePath, "utf8"));
@@ -118,7 +119,7 @@ async function main() {
   const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), "runrecap-cdp-"));
   const browserBin = findBrowser();
 
-  const stageUrl = `http://127.0.0.1:${httpPort}/tools/tiktok_stage.html`;
+  const stageUrl = `http://127.0.0.1:${httpPort}/${stageRel}`;
   const chrome = spawn(browserBin, [
     "--headless=new",
     "--disable-gpu",

@@ -1,0 +1,1172 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>RunRecap TikTok Video #2 — Guide Stage</title>
+<link rel="stylesheet" href="../fonts.css">
+<link rel="stylesheet" href="../cards.css">
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+    animation: none !important;
+    transition: none !important;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #08080C;
+    color: #FFFFFF;
+    font-family: "Be Vietnam Pro", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #stage {
+    position: relative;
+    width: 1080px;
+    height: 1920px;
+    overflow: hidden;
+    background: #08080C;
+  }
+
+  #bg-canvas {
+    position: absolute;
+    inset: 0;
+    width: 1080px;
+    height: 1920px;
+    z-index: 0;
+  }
+
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 90% 65% at 48% 45%, transparent 52%, rgba(0, 0, 0, 0.58) 100%),
+      linear-gradient(180deg, rgba(0,0,0,0.45) 0%, transparent 14%, transparent 72%, rgba(0,0,0,0.74) 100%);
+  }
+
+  /* ---------------- TOP HEADER: REPLY COMMENT STICKER OR 4-STEP BAR ---------------- */
+  /* Strict safe zone: x: 66..896 (width 830px), y >= 192px */
+  #reply-sticker {
+    position: absolute;
+    left: 148px;
+    top: 194px;
+    width: 784px;
+    padding: 22px 28px;
+    border-radius: 28px 28px 28px 8px;
+    background: #FFFFFF;
+    color: #121216;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.68), 0 0 0 3px rgba(252,76,2,0.45);
+    z-index: 35;
+    display: flex;
+    align-items: flex-start;
+    gap: 18px;
+    transform-origin: left bottom;
+  }
+  .rep-av {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FC4C02, #FF8A3D);
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 32px;
+    flex-shrink: 0;
+  }
+  .rep-meta {
+    font-size: 21px;
+    font-weight: 700;
+    color: #6B7280;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .rep-meta b { color: #E11D48; }
+  .rep-txt {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1.28;
+    color: #111827;
+  }
+
+  #step-bar {
+    position: absolute;
+    left: 125px;
+    top: 196px;
+    width: 830px;
+    z-index: 35;
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+  .st-pill {
+    padding: 13px 12px;
+    border-radius: 20px;
+    background: rgba(20, 20, 28, 0.88);
+    border: 2px solid rgba(255,255,255,0.14);
+    text-align: center;
+    font-size: 21px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.52);
+    white-space: nowrap;
+  }
+  .st-pill.done {
+    background: rgba(34, 197, 94, 0.18);
+    border-color: #22C55E;
+    color: #86EFAC;
+  }
+  .st-pill.active {
+    background: linear-gradient(90deg, #FC4C02, #FF6D1F);
+    border-color: #FFF27A;
+    color: #FFFFFF;
+    box-shadow: 0 10px 28px rgba(252,76,2,0.48);
+    transform: scale(1.04);
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: none;
+  }
+  .scene.active { display: block; }
+
+  /* ---------------- SCENE 1: APP VS WEB BROWSER + SAVE REMINDER ---------------- */
+  .vs-grid {
+    position: absolute;
+    left: 125px;
+    top: 392px;
+    width: 830px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 26px;
+  }
+  .vs-card {
+    height: 515px;
+    border-radius: 38px;
+    padding: 32px 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .vs-card.bad {
+    background: linear-gradient(165deg, #241215 0%, #130B0D 100%);
+    border: 3px solid rgba(239, 68, 68, 0.65);
+    box-shadow: 0 26px 60px rgba(0,0,0,0.75);
+  }
+  .vs-card.good {
+    background: linear-gradient(165deg, #162615 0%, #0E1712 100%);
+    border: 3px solid #C6F432;
+    box-shadow: 0 26px 60px rgba(0,0,0,0.75), 0 0 46px rgba(198,244,50,0.24);
+  }
+  .app-icon-box {
+    width: 144px;
+    height: 144px;
+    border-radius: 34px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 24px;
+    position: relative;
+  }
+  .vs-title {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 56px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    line-height: 1;
+  }
+  .vs-sub {
+    font-size: 24px;
+    font-weight: 700;
+    color: rgba(255,255,255,0.76);
+    line-height: 1.32;
+    margin-bottom: 24px;
+  }
+  .vs-tag {
+    padding: 13px 22px;
+    border-radius: 999px;
+    font-size: 23px;
+    font-weight: 900;
+    white-space: nowrap;
+  }
+  .vs-card.bad .vs-tag {
+    background: rgba(239, 68, 68, 0.22);
+    border: 2px solid #EF4444;
+    color: #FCA5A5;
+  }
+  .vs-card.good .vs-tag {
+    background: #C6F432;
+    color: #0E1405;
+  }
+  .save-banner {
+    position: absolute;
+    left: 125px;
+    top: 938px;
+    width: 830px;
+    padding: 26px 32px;
+    border-radius: 34px;
+    background: linear-gradient(95deg, rgba(252,76,2,0.24) 0%, rgba(198,244,50,0.18) 100%);
+    border: 2.5px solid #C6F432;
+    box-shadow: 0 22px 54px rgba(0,0,0,0.75);
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .save-ic {
+    width: 74px;
+    height: 74px;
+    border-radius: 22px;
+    background: #C6F432;
+    color: #111;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+  .save-banner b {
+    display: block;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 50px;
+    color: #C6F432;
+    line-height: 1;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+  .save-banner span {
+    display: block;
+    font-size: 25px;
+    font-weight: 700;
+    color: #FFFFFF;
+    line-height: 1.28;
+  }
+
+  /* ---------------- MOBILE BROWSER SHELL (SCENES 2, 3, 4, 5A) ---------------- */
+  .mob-win {
+    position: absolute;
+    left: 125px;
+    top: 286px;
+    width: 830px;
+    height: 882px;
+    border-radius: 44px;
+    background: #14141B;
+    border: 2.5px solid rgba(255,255,255,0.18);
+    box-shadow: 0 34px 90px rgba(0,0,0,0.82), 0 0 60px rgba(252,76,2,0.16);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .mob-top {
+    padding: 20px 26px;
+    background: #1D1D26;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .url-pill {
+    flex: 1;
+    height: 64px;
+    border-radius: 20px;
+    background: #0B0B10;
+    border: 2.5px solid #FC4C02;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 32px;
+    font-weight: 800;
+    color: #FFFFFF;
+    box-shadow: 0 0 26px rgba(252,76,2,0.28);
+  }
+  .url-pill .hl-url { color: #C6F432; }
+  .mob-body {
+    flex: 1;
+    position: relative;
+    padding: 30px 34px;
+    overflow: hidden;
+  }
+
+  /* Strava UI look inside mobile browser */
+  .strava-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 24px;
+  }
+  .strava-wordmark {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 48px;
+    letter-spacing: 0.06em;
+    color: #FC4C02;
+  }
+  .strava-tab {
+    padding: 10px 22px;
+    border-radius: 12px;
+    background: #FC4C02;
+    color: #FFFFFF;
+    font-size: 24px;
+    font-weight: 800;
+  }
+  .tip-card {
+    margin-top: 26px;
+    padding: 24px 28px;
+    border-radius: 28px;
+    background: rgba(198, 244, 50, 0.14);
+    border: 2px solid #C6F432;
+  }
+  .tip-card b {
+    display: block;
+    font-size: 26px;
+    font-weight: 900;
+    color: #C6F432;
+    margin-bottom: 8px;
+  }
+  .tip-card p {
+    margin: 0;
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.35;
+    color: #FFFFFF;
+  }
+
+  /* Zoomed Strava Account cards in Scene 3 */
+  .ui-box {
+    padding: 32px 34px;
+    border-radius: 32px;
+    background: #FFFFFF;
+    color: #18181C;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .ui-box h3 {
+    margin: 0 0 12px;
+    font-size: 42px;
+    font-weight: 900;
+    color: #111827;
+  }
+  .ui-box p {
+    margin: 0 0 28px;
+    font-size: 26px;
+    font-weight: 600;
+    color: #4B5563;
+    line-height: 1.38;
+  }
+  .strava-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 22px 44px;
+    border-radius: 18px;
+    font-size: 34px;
+    font-weight: 900;
+    border: 3px solid #FC4C02;
+    background: #FFFFFF;
+    color: #FC4C02;
+  }
+  .strava-btn.primary {
+    background: #FC4C02;
+    color: #FFFFFF;
+    box-shadow: 0 14px 34px rgba(252,76,2,0.45);
+  }
+  .strava-btn.done {
+    background: #16A34A;
+    border-color: #16A34A;
+    color: #FFFFFF;
+    box-shadow: 0 14px 34px rgba(22,163,74,0.45);
+  }
+
+  /* Animated Finger Tap Cursor + Shockwave Ring */
+  .tap-cursor {
+    position: absolute;
+    z-index: 45;
+    pointer-events: none;
+    width: 88px;
+    height: 88px;
+  }
+  .tap-ring {
+    position: absolute;
+    left: 16px;
+    top: 8px;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 5px solid #FC4C02;
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+  }
+
+  /* Gmail card in Scene 4 */
+  .mail-card {
+    padding: 30px 32px;
+    border-radius: 32px;
+    background: #FFFFFF;
+    color: #111827;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  }
+  .mail-head {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #F3F4F6;
+    margin-bottom: 22px;
+  }
+  .mail-av {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: #FC4C02;
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 38px;
+    flex-shrink: 0;
+  }
+  .dl-toast {
+    margin-top: 24px;
+    padding: 22px 28px;
+    border-radius: 28px;
+    background: #122117;
+    border: 2.5px solid #22C55E;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.65);
+  }
+  .zip-pill {
+    padding: 12px 18px;
+    border-radius: 16px;
+    background: #FC4C02;
+    color: #FFFFFF;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 36px;
+  }
+
+  /* Scene 5B: 5-card burst + CTA Save box */
+  .cta-fan {
+    position: absolute;
+    left: 100px;
+    top: 278px;
+    width: 880px;
+    height: 440px;
+  }
+  .mini-card {
+    position: absolute;
+    width: 230px;
+    height: 408px;
+    border-radius: 26px;
+    padding: 7px;
+    background: #24242E;
+    box-shadow: 0 22px 50px rgba(0,0,0,0.75), 0 0 0 2px rgba(255,255,255,0.18);
+    transform-origin: center bottom;
+  }
+  .mini-card .inner {
+    width: 216px;
+    height: 394px;
+    border-radius: 20px;
+    overflow: hidden;
+    position: relative;
+  }
+  .mini-card .card-scaler {
+    position: absolute;
+    top: 0; left: 0;
+    width: 1080px; height: 1920px;
+    transform-origin: 0 0;
+    transform: scale(0.20);
+  }
+  .cta-panel {
+    position: absolute;
+    left: 125px;
+    top: 636px;
+    width: 830px;
+    padding: 30px 34px;
+    border-radius: 42px;
+    background: linear-gradient(165deg, rgba(24, 24, 32, 0.96) 0%, rgba(12, 12, 17, 0.98) 100%);
+    border: 3px solid #FC4C02;
+    box-shadow: 0 34px 90px rgba(0,0,0,0.88), 0 0 70px rgba(252,76,2,0.32);
+    text-align: center;
+    z-index: 25;
+  }
+  .cta-logo-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+  .cta-logo-row img { width: 56px; height: 56px; border-radius: 14px; }
+  .cta-logo-row b {
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 64px;
+    text-transform: uppercase;
+  }
+  .cta-url-pill {
+    margin: 12px auto 18px;
+    padding: 18px 32px;
+    border-radius: 26px;
+    background: linear-gradient(90deg, #FC4C02 0%, #FF6D1F 100%);
+    color: #FFFFFF;
+    font-family: "Barlow Condensed", sans-serif;
+    font-weight: 900;
+    font-size: 62px;
+    letter-spacing: 0.015em;
+    box-shadow: 0 16px 44px rgba(252, 76, 2, 0.52);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    white-space: nowrap;
+  }
+  .cta-badges {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: nowrap;
+    margin-bottom: 16px;
+  }
+  .cta-badges span {
+    padding: 10px 16px;
+    border-radius: 999px;
+    background: rgba(198, 244, 50, 0.16);
+    border: 1.5px solid #C6F432;
+    color: #C6F432;
+    font-size: 21px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .save-cta-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 24px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.09);
+    font-size: 24px;
+    font-weight: 800;
+    color: #FFF27A;
+  }
+
+  /* ---------------- SAFE-ZONE KARAOKE SUBTITLES ---------------- */
+  #caption-zone {
+    position: absolute;
+    left: 125px;
+    width: 830px;
+    top: 1222px;
+    min-height: 136px;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .cap-box {
+    padding: 20px 32px;
+    border-radius: 28px;
+    background: rgba(8, 8, 12, 0.92);
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.84);
+    text-align: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 10px 13px;
+    line-height: 1.24;
+  }
+  .cap-w {
+    display: inline-block;
+    font-size: 41px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.46);
+    text-shadow: 0 3px 12px rgba(0,0,0,0.9);
+  }
+  .cap-w.spoken { color: #FFFFFF; }
+  .cap-w.active {
+    color: #FFFFFF;
+    transform: scale(1.10) translateY(-3px);
+  }
+  .cap-w.hi.spoken, .cap-w.hi.active {
+    color: #FC4C02;
+    text-shadow: 0 0 24px rgba(252, 76, 2, 0.55), 0 3px 10px rgba(0,0,0,0.95);
+  }
+  .cap-w.lime.spoken, .cap-w.lime.active {
+    color: #C6F432;
+    text-shadow: 0 0 24px rgba(198, 244, 50, 0.5), 0 3px 10px rgba(0,0,0,0.95);
+  }
+
+  #flash {
+    position: absolute;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    background: radial-gradient(circle at 48% 48%, #FFFFFF, #FC4C02 60%, transparent 100%);
+    opacity: 0;
+    mix-blend-mode: screen;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="bg-canvas" width="1080" height="1920"></canvas>
+  <div class="vignette"></div>
+
+  <!-- TOP REPLY COMMENT BUBBLE (SCENE 1) -->
+  <div id="reply-sticker">
+    <div class="rep-av">R</div>
+    <div>
+      <div class="rep-meta"><b>💬 Trả lời bình luận</b> của @runner.vietnam</div>
+      <div class="rep-txt">Mở app Strava trên điện thoại tìm hoài không thấy nút tải file zip vậy bác? 😭</div>
+    </div>
+  </div>
+
+  <!-- TOP 4-STEP TRACKER (SCENES 2..5) -->
+  <div id="step-bar">
+    <div class="st-pill" id="stp-1">1. Mở Web</div>
+    <div class="st-pill" id="stp-2">2. Request</div>
+    <div class="st-pill" id="stp-3">3. Tải Mail</div>
+    <div class="st-pill" id="stp-4">4. RunRecap</div>
+  </div>
+
+  <!-- SCENE 1: DON'T OPEN APP -> OPEN WEB BROWSER + SAVE VIDEO -->
+  <div class="scene" id="sc-1">
+    <div class="vs-grid">
+      <div class="vs-card bad" id="vs-bad">
+        <div class="app-icon-box" style="background:#FC4C02;box-shadow:0 16px 36px rgba(252,76,2,0.4)">
+          <svg width="84" height="84" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M15.387 17.944l-2.089-4.116h-3.065L15.387 24l5.15-10.172h-3.066m-7.008-5.599l2.836 5.598h4.172L10.463 0l-7 13.828h4.169"/></svg>
+          <svg id="bad-slash" width="154" height="154" viewBox="0 0 100 100" style="position:absolute;inset:-5px"><circle cx="50" cy="50" r="44" fill="none" stroke="#EF4444" stroke-width="10"/><line x1="20" y1="20" x2="80" y2="80" stroke="#EF4444" stroke-width="10" stroke-linecap="round"/></svg>
+        </div>
+        <div class="vs-title" style="color:#FCA5A5">APP STRAVA</div>
+        <div class="vs-sub">Ứng dụng điện thoại bị ẩn chức năng xuất dữ liệu</div>
+        <div class="vs-tag">✕ KHÔNG CÓ NÚT TẢI</div>
+      </div>
+
+      <div class="vs-card good" id="vs-good">
+        <div class="app-icon-box" style="background:linear-gradient(135deg,#2563EB,#06B6D4);box-shadow:0 16px 36px rgba(6,182,212,0.42)">
+          <svg width="84" height="84" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="#FFFFFF"/></svg>
+        </div>
+        <div class="vs-title" style="color:#C6F432">SAFARI / CHROME</div>
+        <div class="vs-sub">Mở bằng trình duyệt web trên điện thoại hoặc PC</div>
+        <div class="vs-tag">✓ TẢI FILE ZIP 25 GIÂY</div>
+      </div>
+    </div>
+
+    <div class="save-banner" id="save-banner">
+      <div class="save-ic">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="#111115"><path d="M6 2h12a2 2 0 0 1 2 2v18l-8-4-8 4V4a2 2 0 0 1 2-2z"/></svg>
+      </div>
+      <div>
+        <b>LƯU NGAY VIDEO NÀY LẠI!</b>
+        <span>Xem 25 giây làm theo · Lát có email từ Strava mở ra dùng liền!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 2: STEP 1 — OPEN STRAVA.COM/ACCOUNT IN SAFARI/CHROME -->
+  <div class="scene" id="sc-2">
+    <div class="mob-win" id="sc2-win">
+      <div class="mob-top">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#9CA3AF" stroke-width="2.4"><path d="M15 18l-6-6 6-6"/></svg>
+        <div class="url-pill">
+          <span>🔒</span>
+          <span id="typed-url" class="hl-url">strava.com/account</span>
+        </div>
+      </div>
+      <div class="mob-body">
+        <div class="strava-nav">
+          <span class="strava-wordmark">STRAVA</span>
+          <span class="strava-tab">My Account</span>
+        </div>
+        <div class="ui-box" style="padding:28px 30px">
+          <div style="font-size:22px;font-weight:800;color:#FC4C02;text-transform:uppercase;margin-bottom:6px">BƯỚC 1 / 4 · ĐĂNG NHẬP TRÌNH DUYỆT</div>
+          <h3 style="font-size:38px;margin-bottom:10px">Trang My Account (Tài khoản)</h3>
+          <p style="margin-bottom:18px;font-size:24px">Vào thẳng bằng địa chỉ <b>strava.com/account</b> trên Safari hoặc Chrome.</p>
+          <div style="display:flex;gap:12px;flex-wrap:nowrap">
+            <span style="padding:10px 18px;border-radius:12px;background:#FFF7ED;border:1.5px solid #FDBA74;color:#C2410C;font-weight:800;font-size:22px">✓ Làm trên iPhone / Android</span>
+            <span style="padding:10px 18px;border-radius:12px;background:#F0FDF4;border:1.5px solid #86EFAC;color:#15803D;font-weight:800;font-size:22px">✓ Làm trên Máy tính</span>
+          </div>
+        </div>
+        <div class="tip-card" id="sc2-tip">
+          <b>💡 MẸO KHÔNG BỊ NHẢY SANG APP STRAVA:</b>
+          <p>Gõ trực tiếp <u>strava.com/account</u> lên thanh địa chỉ (hoặc ấn giữ link chọn "Mở trong tab mới") nhé!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 3: STEP 2 — SCROLL & TAP GET STARTED -> REQUEST DOWNLOAD -->
+  <div class="scene" id="sc-3">
+    <div class="mob-win">
+      <div class="mob-top">
+        <div class="url-pill">
+          <span>🔒</span>
+          <span id="sc3-url" class="hl-url">strava.com/account</span>
+        </div>
+      </div>
+      <div class="mob-body">
+        <div class="strava-nav">
+          <span class="strava-wordmark">STRAVA</span>
+          <span class="strava-tab" id="sc3-badge">Kéo xuống cuối trang ↓</span>
+        </div>
+
+        <!-- Sub-beat 3A: Get Started -->
+        <div class="ui-box" id="sc3-box-a">
+          <div style="font-size:22px;font-weight:800;color:#6B7280;text-transform:uppercase;margin-bottom:8px">MỤC GẦN CUỐI TRANG</div>
+          <h3>Download your account</h3>
+          <p>This archive will include your activities, photos, posts, Routes and more.</p>
+          <div class="strava-btn primary" id="btn-get-started">Get Started →</div>
+        </div>
+
+        <!-- Sub-beat 3B: Request download -->
+        <div class="ui-box" id="sc3-box-b" style="display:none">
+          <div style="font-size:22px;font-weight:800;color:#FC4C02;text-transform:uppercase;margin-bottom:8px">XÁC NHẬN GỬI FILE QUA EMAIL</div>
+          <h3>Download your account</h3>
+          <p>Once your archive is ready, we'll send a download link to your registered email address.</p>
+          <div class="strava-btn primary" id="btn-req-dl">Request download</div>
+        </div>
+
+        <div class="tip-card" style="margin-top:22px">
+          <b>⏱️ CHỜ EMAIL TỪ STRAVA:</b>
+          <p>Thường chỉ mất vài phút (hoặc vài giờ nếu tài khoản có nhiều ảnh hoạt động).</p>
+        </div>
+
+        <div class="tap-cursor" id="sc3-cursor">
+          <div class="tap-ring" id="sc3-ring"></div>
+          <svg width="84" height="84" viewBox="0 0 64 64"><path d="M26 8a5 5 0 0 1 10 0v18h3a5 5 0 0 1 5 5v2h2a5 5 0 0 1 5 5v10c0 7-5 12-13 12H27c-6 0-10-4-13-10l-5-10a4.5 4.5 0 0 1 7.5-4.8L21 40V8z" fill="#FFFFFF" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 4: STEP 3 — OPEN STRAVA EMAIL & DOWNLOAD ZIP -->
+  <div class="scene" id="sc-4">
+    <div class="mob-win">
+      <div class="mob-top">
+        <div class="url-pill" style="border-color:#22C55E">
+          <span>✉️</span>
+          <span style="color:#86EFAC">Hộp thư đến · Email từ Strava</span>
+        </div>
+      </div>
+      <div class="mob-body">
+        <div class="mail-card">
+          <div class="mail-head">
+            <div class="mail-av">S</div>
+            <div>
+              <div style="font-size:32px;font-weight:900;color:#111827">Strava</div>
+              <div style="font-size:23px;font-weight:700;color:#4B5563">Bạn có thể tải tệp lưu trữ Strava xuống rồi</div>
+            </div>
+          </div>
+          <p style="font-size:25px;font-weight:600;color:#374151;line-height:1.38;margin:0 0 24px">
+            Tệp dữ liệu hoạt động cả năm của bạn đã sẵn sàng. Bấm nút màu cam bên dưới để tải file zip về máy:
+          </p>
+          <div class="strava-btn primary" id="btn-mail-dl" style="border-radius:999px;width:100%">
+            ⬇️ Tải tệp lưu trữ xuống
+          </div>
+        </div>
+
+        <div class="dl-toast" id="sc4-toast">
+          <span class="zip-pill">ZIP</span>
+          <div>
+            <div style="font-size:29px;font-weight:900;color:#86EFAC">export_strava.zip · Đã tải xong ✓</div>
+            <div style="font-size:23px;font-weight:700;color:#FFFFFF;margin-top:4px">⚡ Giữ nguyên file .zip — Không cần giải nén!</div>
+          </div>
+        </div>
+
+        <div class="tap-cursor" id="sc4-cursor">
+          <div class="tap-ring" id="sc4-ring"></div>
+          <svg width="84" height="84" viewBox="0 0 64 64"><path d="M26 8a5 5 0 0 1 10 0v18h3a5 5 0 0 1 5 5v2h2a5 5 0 0 1 5 5v10c0 7-5 12-13 12H27c-6 0-10-4-13-10l-5-10a4.5 4.5 0 0 1 7.5-4.8L21 40V8z" fill="#FFFFFF" stroke="#111827" stroke-width="3.5" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE 5: STEP 4 — DROP INTO RUNRECAP.SITE -> 10 CARDS + SAVE CTA -->
+  <div class="scene" id="sc-5">
+    <!-- 5A: Picking zip on runrecap.site -->
+    <div class="mob-win" id="sc5-browser">
+      <div class="mob-top">
+        <div class="url-pill">
+          <span>🔒</span>
+          <span class="hl-url">runrecap.site</span>
+        </div>
+      </div>
+      <div class="mob-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:14px">
+          <img src="../img/icon.svg" alt="" style="width:66px;height:66px;border-radius:16px">
+          <span style="font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:74px;text-transform:uppercase">RunRecap</span>
+        </div>
+        <p style="font-size:27px;font-weight:700;color:rgba(255,255,255,0.8);margin:0 0 26px">Chọn đúng file <b>export_strava.zip</b> vừa tải về máy:</p>
+        <div style="width:100%;padding:36px 28px;border-radius:32px;border:3px solid #C6F432;background:radial-gradient(circle,rgba(198,244,50,0.2),rgba(252,76,2,0.08))">
+          <div style="font-size:36px;font-weight:900;color:#C6F432;margin-bottom:16px" id="sc5-status">✓ Đã đọc 237 hoạt động · Xong 10 thẻ!</div>
+          <div style="width:100%;height:22px;border-radius:999px;background:rgba(255,255,255,0.14);overflow:hidden">
+            <div id="sc5-fill" style="height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#FC4C02,#C6F432)"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5B: Bursting 5 real cards + CTA & Save reminder -->
+    <div id="sc5-burst" style="display:none">
+      <div class="cta-fan" id="cta-fan"></div>
+      <div class="cta-panel" id="cta-panel">
+        <div class="cta-logo-row">
+          <img src="../img/icon.svg" alt="">
+          <b>RunRecap</b>
+        </div>
+        <div style="font-size:27px;font-weight:700;color:rgba(255,255,255,0.84)">Thả file zip Strava · Xuất 10 thẻ & Video 9:16 miễn phí:</div>
+        <div class="cta-url-pill" id="cta-url">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          <span>runrecap.site</span>
+        </div>
+        <div class="cta-badges">
+          <span>⚡ MIỄN PHÍ 100%</span>
+          <span>📱 ĐIỆN THOẠI & PC</span>
+          <span>🔒 KHÔNG ĐĂNG NHẬP</span>
+        </div>
+        <div class="save-cta-line">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="#FFF27A"><path d="M6 2h12a2 2 0 0 1 2 2v18l-8-4-8 4V4a2 2 0 0 1 2-2z"/></svg>
+          <span>Lưu video lại — Có mail Strava là mở ra làm liền!</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="caption-zone"></div>
+  <div id="flash"></div>
+</div>
+
+<script type="module">
+import { demoData } from "../demo.js";
+import { yearStats } from "../stats.js";
+import { renderCard, units } from "../cards.js";
+import { THEMES } from "../themes.js";
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const easeOut = p => 1 - Math.pow(1 - clamp(p), 3);
+const easeOutBack = p => {
+  const x = clamp(p), c1 = 1.70158, c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+};
+const easeInOut = p => {
+  const x = clamp(p);
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+};
+
+// Build real RunRecap 2026 cards for the Step 4 payoff fan
+const YEAR = 2026;
+const demo2025 = demoData(2025);
+demo2025.activities.forEach(a => a.date = new Date(YEAR, a.date.getMonth(), a.date.getDate(), a.date.getHours(), a.date.getMinutes()));
+const STATS = yearStats(demo2025.activities, YEAR);
+const ROUTES = demo2025.routes;
+const U = units(false, "vi");
+
+function makeCardHTML(kind, themeIdx = 0) {
+  return renderCard(kind, STATS, {
+    u: U, lang: "vi", name: "Minh", year: YEAR, routes: ROUTES, theme: THEMES[themeIdx], photo: "",
+  });
+}
+
+const ctaFan = document.getElementById("cta-fan");
+[
+  ["intro", 0, -22, 32, 44],
+  ["distance", 1, -11, 178, 14],
+  ["best", 2, 0, 325, 0],
+  ["rhythm", 3, 11, 470, 14],
+  ["fun", 0, 22, 612, 44],
+].forEach(([kind, th, rot, lx, ty]) => {
+  const mc = document.createElement("div");
+  mc.className = "mini-card";
+  mc.dataset.rot = rot; mc.dataset.lx = lx; mc.dataset.ty = ty;
+  mc.innerHTML = `<div class="inner"><div class="card-scaler">${makeCardHTML(kind, th)}</div></div>`;
+  const path = mc.querySelector("path.draw");
+  if (path) { path.style.strokeDasharray = "none"; path.style.strokeDashoffset = "0"; }
+  ctaFan.appendChild(mc);
+});
+
+// Background canvas
+const bgCv = document.getElementById("bg-canvas");
+const bgCtx = bgCv.getContext("2d");
+function drawBackground(t, accentRGB = "252,76,2") {
+  bgCtx.fillStyle = "#08080C";
+  bgCtx.fillRect(0, 0, 1080, 1920);
+  const blobs = [
+    { x: 0.22 + Math.sin(t * 0.45) * 0.1, y: 0.22 + Math.cos(t * 0.35) * 0.08, r: 760, c: accentRGB, a: 0.24 },
+    { x: 0.78 + Math.cos(t * 0.4) * 0.1,  y: 0.56 + Math.sin(t * 0.5) * 0.09, r: 700, c: "198,244,50", a: 0.12 },
+    { x: 0.45 + Math.sin(t * 0.3) * 0.1,  y: 0.86 + Math.cos(t * 0.4) * 0.06, r: 800, c: accentRGB, a: 0.17 },
+  ];
+  for (const b of blobs) {
+    const gx = b.x * 1080, gy = b.y * 1920;
+    const g = bgCtx.createRadialGradient(gx, gy, 0, gx, gy, b.r);
+    g.addColorStop(0, `rgba(${b.c},${b.a})`);
+    g.addColorStop(1, `rgba(${b.c},0)`);
+    bgCtx.fillStyle = g;
+    bgCtx.fillRect(0, 0, 1080, 1920);
+  }
+  bgCtx.strokeStyle = "rgba(255,255,255,0.036)";
+  bgCtx.lineWidth = 1;
+  bgCtx.beginPath();
+  const shift = (t * 22) % 90;
+  for (let x = shift; x < 1080; x += 90) { bgCtx.moveTo(x, 0); bgCtx.lineTo(x, 1920); }
+  for (let y = shift; y < 1920; y += 90) { bgCtx.moveTo(0, y); bgCtx.lineTo(1080, y); }
+  bgCtx.stroke();
+}
+
+function setStepTracker(activeStep) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById(`stp-${i}`);
+    el.className = "st-pill" + (i < activeStep ? " done" : i === activeStep ? " active" : "");
+    const base = ["Mở Web", "Request", "Tải Mail", "RunRecap"][i - 1];
+    el.textContent = (i < activeStep ? "✓ " : `${i}. `) + base;
+  }
+}
+
+function positionCursor(cursorEl, ringEl, x0, y0, x1, y1, moveP, tapP) {
+  const m = easeInOut(moveP);
+  const cx = x0 + (x1 - x0) * m;
+  const cy = y0 + (y1 - y0) * m;
+  const press = tapP > 0 && tapP < 0.45 ? Math.sin((tapP / 0.45) * Math.PI) : 0;
+  cursorEl.style.left = `${cx.toFixed(1)}px`;
+  cursorEl.style.top = `${cy.toFixed(1)}px`;
+  cursorEl.style.transform = `scale(${(1 - 0.14 * press).toFixed(3)})`;
+  if (tapP > 0.05) {
+    const rp = clamp((tapP - 0.05) / 0.7);
+    ringEl.style.opacity = (1 - rp).toFixed(3);
+    ringEl.style.transform = `translate(-50%, -50%) scale(${(0.3 + 1.9 * rp).toFixed(3)})`;
+  } else {
+    ringEl.style.opacity = "0";
+  }
+}
+
+let TIMELINE = null;
+window.initTimeline = tl => { TIMELINE = tl; return true; };
+
+function showOnlyScene(num) {
+  for (let i = 1; i <= 5; i++) {
+    document.getElementById(`sc-${i}`).classList.toggle("active", i === num);
+  }
+}
+
+function renderCaption(t) {
+  const zone = document.getElementById("caption-zone");
+  if (!TIMELINE) return;
+  const c = TIMELINE.clauses.find(x => t >= x.start - 0.04 && t < x.end + 0.14);
+  if (!c) { zone.innerHTML = ""; return; }
+
+  const p = clamp((t - c.start) / Math.max(0.2, (c.end - c.start) * 0.92));
+  const popIn = easeOutBack(clamp((t - c.start + 0.04) / 0.18));
+  const words = c.words;
+  const weights = words.map(w => Math.max(2, w.text.length));
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  let acc = 0;
+
+  const html = words.map(w => {
+    const w0 = acc / totalW;
+    acc += Math.max(2, w.text.length);
+    const w1 = acc / totalW;
+    const state = p >= w1 ? "spoken" : p >= w0 ? "active" : "";
+    const cls = ["cap-w", w.style || "", state].filter(Boolean).join(" ");
+    return `<span class="${cls}">${w.text}</span>`;
+  }).join("");
+
+  zone.innerHTML = `<div class="cap-box" style="transform:scale(${(0.88 + 0.12 * popIn).toFixed(3)})">${html}</div>`;
+}
+
+window.seekTo = t => {
+  if (!TIMELINE) return;
+  const [s1, s2, s3, s4, s5] = TIMELINE.scenes;
+  const flash = document.getElementById("flash");
+  let flashVal = 0;
+  for (const cut of [s2.start, s3.start, s4.start, s5.start]) {
+    const dt = Math.abs(t - cut);
+    if (dt < 0.13) flashVal = Math.max(flashVal, (1 - dt / 0.13) * 0.5);
+  }
+  flash.style.opacity = flashVal.toFixed(3);
+
+  const repSticker = document.getElementById("reply-sticker");
+  const stepBar = document.getElementById("step-bar");
+
+  // ---------------- SCENE 1: HOOK (APP VS WEB + SAVE) ----------------
+  if (t < s2.start) {
+    showOnlyScene(1);
+    drawBackground(t, "252,76,2");
+    repSticker.style.display = "flex";
+    stepBar.style.display = "none";
+
+    const lt = t - s1.start;
+    const repPop = easeOutBack(lt / 0.35);
+    repSticker.style.transform = `scale(${clamp(repPop, 0, 1.08).toFixed(3)})`;
+
+    const badPop = easeOutBack((lt - 0.08) / 0.38);
+    const goodPop = easeOutBack((lt - 0.35) / 0.42);
+    document.getElementById("vs-bad").style.transform = `scale(${(0.85 + 0.15 * clamp(badPop)).toFixed(3)})`;
+    document.getElementById("vs-good").style.transform = `scale(${(0.85 + 0.15 * clamp(goodPop, 0, 1.06)).toFixed(3)})`;
+
+    const slashP = easeOutBack((lt - 0.45) / 0.3);
+    document.getElementById("bad-slash").style.transform = `scale(${clamp(slashP, 0, 1.12).toFixed(3)})`;
+
+    const c1bStart = TIMELINE.clauses[1].start;
+    const sb = document.getElementById("save-banner");
+    const sbP = easeOutBack((t - (c1bStart - 0.15)) / 0.35);
+    const pulse = t >= c1bStart ? 1 + 0.025 * Math.sin((t - c1bStart) * 8) : 1;
+    sb.style.opacity = clamp((t - (c1bStart - 0.15)) / 0.2).toFixed(3);
+    sb.style.transform = `scale(${((0.88 + 0.12 * clamp(sbP, 0, 1.08)) * pulse).toFixed(3)})`;
+  }
+
+  // ---------------- SCENE 2: STEP 1 — STRAVA.COM/ACCOUNT ----------------
+  else if (t < s3.start) {
+    showOnlyScene(2);
+    drawBackground(t, "252,76,2");
+    repSticker.style.display = "none";
+    stepBar.style.display = "grid";
+    setStepTracker(1);
+
+    const lt = t - s2.start;
+    const fullUrl = "strava.com/account";
+    const typedLen = Math.min(fullUrl.length, Math.max(1, Math.floor(clamp(lt / 1.05) * (fullUrl.length + 1))));
+    document.getElementById("typed-url").textContent = fullUrl.slice(0, typedLen);
+
+    const winPop = easeOutBack(lt / 0.35);
+    document.getElementById("sc2-win").style.transform = `scale(${(0.9 + 0.1 * clamp(winPop)).toFixed(3)})`;
+
+    const c2bStart = TIMELINE.clauses[3].start;
+    const tip = document.getElementById("sc2-tip");
+    const tipP = easeOutBack((t - (c2bStart - 0.2)) / 0.35);
+    tip.style.opacity = clamp((t - (c2bStart - 0.2)) / 0.2).toFixed(3);
+    tip.style.transform = `translateY(${((1 - clamp(tipP)) * 35).toFixed(1)}px)`;
+  }
+
+  // ---------------- SCENE 3: STEP 2 — GET STARTED -> REQUEST DOWNLOAD ----------------
+  else if (t < s4.start) {
+    showOnlyScene(3);
+    drawBackground(t, "255,109,31");
+    repSticker.style.display = "none";
+    stepBar.style.display = "grid";
+    setStepTracker(2);
+
+    const c3bStart = TIMELINE.clauses[5].start;
+    const boxA = document.getElementById("sc3-box-a");
+    const boxB = document.getElementById("sc3-box-b");
+    const cur = document.getElementById("sc3-cursor");
+    const ring = document.getElementById("sc3-ring");
+
+    if (t < c3bStart) {
+      boxA.style.display = "block";
+      boxB.style.display = "none";
+      document.getElementById("sc3-url").textContent = "strava.com/account";
+      document.getElementById("sc3-badge").textContent = "Kéo xuống cuối trang ↓";
+      const lt = t - s3.start;
+      const durA = c3bStart - s3.start;
+      positionCursor(cur, ring, 560, 470, 210, 325, lt / (durA * 0.55), (lt - durA * 0.58) / 0.55);
+      const tapped = lt > durA * 0.64;
+      document.getElementById("btn-get-started").style.transform = tapped ? "scale(0.96)" : "scale(1)";
+    } else {
+      boxA.style.display = "none";
+      boxB.style.display = "block";
+      document.getElementById("sc3-url").textContent = "strava.com/athlete/download_my_account";
+      document.getElementById("sc3-badge").textContent = "Xác nhận tải về";
+      const lt = t - c3bStart;
+      const durB = s4.start - c3bStart;
+      positionCursor(cur, ring, 540, 450, 235, 335, lt / (durB * 0.45), (lt - durB * 0.48) / 0.55);
+      const btn = document.getElementById("btn-req-dl");
+      if (lt > durB * 0.58) {
+        btn.className = "strava-btn done";
+        btn.textContent = "✓ Đã gửi yêu cầu! Kiểm tra Email";
+      } else {
+        btn.className = "strava-btn primary";
+        btn.textContent = "Request download";
+      }
+    }
+  }
+
+  // ---------------- SCENE 4: STEP 3 — EMAIL DOWNLOAD ZIP ----------------
+  else if (t < s5.start) {
+    showOnlyScene(4);
+    drawBackground(t, "34,197,94");
+    repSticker.style.display = "none";
+    stepBar.style.display = "grid";
+    setStepTracker(3);
+
+    const lt = t - s4.start;
+    const dur = s5.start - s4.start;
+    const cur = document.getElementById("sc4-cursor");
+    const ring = document.getElementById("sc4-ring");
+    positionCursor(cur, ring, 620, 480, 390, 345, lt / (dur * 0.36), (lt - dur * 0.38) / 0.55);
+
+    const toast = document.getElementById("sc4-toast");
+    const toastStart = dur * 0.44;
+    if (lt >= toastStart) {
+      const tp = easeOutBack((lt - toastStart) / 0.32);
+      toast.style.opacity = "1";
+      toast.style.transform = `scale(${(0.88 + 0.12 * clamp(tp, 0, 1.06)).toFixed(3)}) translateY(${((1 - clamp(tp)) * 30).toFixed(1)}px)`;
+    } else {
+      toast.style.opacity = "0";
+    }
+  }
+
+  // ---------------- SCENE 5: STEP 4 — DROP INTO RUNRECAP.SITE + SAVE CTA ----------------
+  else {
+    showOnlyScene(5);
+    drawBackground(t, "252,76,2");
+    repSticker.style.display = "none";
+    stepBar.style.display = "grid";
+    setStepTracker(4);
+
+    const c5bStart = TIMELINE.clauses[9].start;
+    const br = document.getElementById("sc5-browser");
+    const burst = document.getElementById("sc5-burst");
+
+    if (t < c5bStart) {
+      br.style.display = "flex";
+      burst.style.display = "none";
+      const lt = t - s5.start;
+      const pp = easeOut(lt / Math.max(0.8, (c5bStart - s5.start) * 0.65));
+      document.getElementById("sc5-fill").style.width = `${(pp * 100).toFixed(1)}%`;
+      document.getElementById("sc5-status").textContent = pp < 0.94
+        ? `Đang đọc export_strava.zip… ${Math.round(pp * 237)}/237`
+        : `✓ Đã đọc 237 hoạt động · Xong 10 thẻ!`;
+    } else {
+      br.style.display = "none";
+      burst.style.display = "block";
+      const lt = t - c5bStart;
+      const fanP = easeOutBack(lt / 0.45);
+      [...ctaFan.children].forEach(mc => {
+        const rot = +mc.dataset.rot, lx = +mc.dataset.lx, ty = +mc.dataset.ty;
+        const floatY = Math.sin(lt * 3 + rot) * 5;
+        mc.style.left = `${(325 + (lx - 325) * clamp(fanP)).toFixed(1)}px`;
+        mc.style.top = `${(ty + floatY).toFixed(1)}px`;
+        mc.style.transform = `rotate(${(rot * clamp(fanP)).toFixed(1)}deg) scale(${(0.8 + 0.2 * clamp(fanP)).toFixed(3)})`;
+      });
+      const pPop = easeOutBack((lt - 0.05) / 0.35);
+      document.getElementById("cta-panel").style.transform = `scale(${(0.86 + 0.14 * clamp(pPop, 0, 1.06)).toFixed(3)})`;
+      const pulse = 1 + 0.032 * Math.sin(lt * 7);
+      document.getElementById("cta-url").style.transform = `scale(${pulse.toFixed(3)})`;
+    }
+  }
+
+  renderCaption(t);
+};
+
+await document.fonts.ready;
+window.__STAGE_READY__ = true;
+</script>
+</body>
+</html>

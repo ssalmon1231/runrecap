@@ -1,7 +1,7 @@
 // Recap cards: 1080 x 1920 story frames rendered as HTML.
 // Elements carry data-a="n" (the step they appear on when the story plays or the video is made)
 // and numbers carry data-count so the story can count them up.
-import { APP_NAME } from "./config.js";
+import { APP_NAME, SITE_URL } from "./config.js";
 import { CARD, fill } from "./i18n.js";
 import { slotStyle } from "./themes.js";
 
@@ -83,7 +83,7 @@ function frame(kind, o, body) {
 ${fx(kind, o.theme)}
 ${SHAPES[kind]}
 <div class="yc-body">${body}</div>
-<div class="yc-brand">${MARK}${esc(APP_NAME)}</div>
+<div class="yc-brand">${MARK}${esc(APP_NAME)}${SITE_URL ? `<span class="yc-url">${esc(SITE_URL)}</span>` : ""}</div>
 </div>`;
 }
 const fit = (str, max, perChar) => Math.min(max, Math.floor(perChar / Math.max(1, String(str).length)));

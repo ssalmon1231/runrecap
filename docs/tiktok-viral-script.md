@@ -77,3 +77,38 @@ Script tự động thực hiện trọn gói:
 2. Tổng hợp hiệu ứng âm thanh (SFX: bass hit, swoosh, pop, click, chime) và trộn với nhạc nền `music/tech-house.mp3` có **auto-ducking** (tự hạ nhạc khi có giọng nói và nâng nhạc ở nhịp chuyển cảnh/outro).
 3. Khởi chạy trình duyệt Chrome headless kết xuất từng khung hình `1080×1920 @ 30fps` sử dụng trực tiếp engine thẻ thật (`cards.js`, `themes.js`, `stats.js`, `fonts.css`, `cards.css`) của RunRecap.
 4. Ghép video H.264 High Profile + âm thanh AAC 192 kbps chuẩn TikTok ra file `assets/videos/runrecap-tiktok-viral.mp4`.
+
+
+---
+
+## 5. Video #2 — Hướng Dẫn Lấy File Zip Strava Trên Điện Thoại (Tối Ưu Lượt Lưu / Save)
+
+### 5.1. Mục tiêu chiến lược của Video #2
+- **Gỡ nút thắt chuyển đổi lớn nhất từ Video #1:** 90%+ người xem TikTok lướt bằng điện thoại, khi mở **App Strava** không thấy nút xuất dữ liệu nên bỏ cuộc.
+- **Khai thác thuật toán Lưu video (Save / Bookmark):** Vì sau khi bấm `Request download`, người dùng phải **chờ Strava gửi email** (vài phút đến vài giờ), kịch bản cài 2 điểm nhắc **Lưu video** tự nhiên ở đầu và cuối để họ lưu lại làm theo khi có mail — đẩy chỉ số *Save Rate* lên rất cao.
+
+### 5.2. Bộ Caption & Bình luận ghim khi đăng Video #2
+
+**Caption đăng TikTok (ngắn, trực diện, kích Lưu video):**
+> Giải đáp cho nhiều anh em hỏi nhất ở clip trước: Mở app Strava trên điện thoại sẽ KHÔNG có nút tải dữ liệu nha! 🏃‍♂️📱
+> Làm đúng 4 bước trên trình duyệt Safari/Chrome trong 25 giây này là lấy được file zip, thả vào **runrecap.site** 3 giây ra ngay 10 thẻ Story + Video tổng kết năm miễn phí!
+> 🔖 **Lưu video lại** để lát có email từ Strava mở ra làm theo liền nhé!
+> `#RunRecap` `#strava` `#chaybo` `#runnervietnam` `#tongketnam` `#marathon` `#dapxe` `#meohay`
+
+**Bình luận đầu tiên (Ghim ngay khi đăng):**
+> Gõ sẵn 2 địa chỉ cho anh em đỡ phải tìm:
+> 1️⃣ Trang lấy file zip Strava (mở bằng Safari/Chrome, đừng mở bằng app): **strava.com/account**
+> 2️⃣ Trang tạo video tổng kết miễn phí khi có file zip: **runrecap.site**
+> Anh em nào làm trên iPhone bị tự nhảy sang app Strava thì **ấn giữ link → chọn Mở trong tab mới** là được 100% nha!
+
+**Mẹo đăng nối sóng Video #1 (8k view):**
+- Vào Video #1 đang 8k view, chọn 1 bình luận hỏi *"Làm sao lấy file zip vậy bạn?"* hoặc *"Điện thoại làm được không?"* → bấm nút **Quay video trả lời (Reply with video) → Tải lên Video #2** từ thư viện máy!
+- Cách này giúp TikTok gắn thẳng nhãn bình luận thật lên màn hình và **kéo lưu lượng qua lại 2 chiều** giữa Video #1 và Video #2.
+
+### 5.3. Lệnh xuất lại Video #2
+
+```powershell
+python tools/make_tiktok_video2.py
+# Hoặc đổi sang giọng nữ 'Trúc Ly':
+python tools/make_tiktok_video2.py --voice "Trúc Ly" --speed 1.07
+```

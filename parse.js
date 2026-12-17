@@ -1,8 +1,12 @@
 // Reads a Strava bulk export (zip, or a bare activities.csv) into a list of activities.
 // Built to survive localised exports: translated headers, localised dates and numbers,
 // a BOM, semicolons, nested folders, and exports where activities.csv is missing or empty.
-import { gunzipSync, strFromU8 } from "./vendor/fflate.js";
-import { openZip } from "./zip.js";
+// The unzip library (~90 KB) loads only when a file is opened, so the landing page stays light.
+let ff = null, openZip = null;
+async function libs() {
+  if (!ff) [ff, { openZip }] = await Promise.all([import("./vendor/fflate.js"), import("./zip.js")]);
+}
+const gunzipSync = (...a) => ff.gunzipSync(...a), strFromU8 = (...a) => ff.strFromU8(...a);
 
 /* ---------- CSV ---------- */
 
@@ -321,6 +325,7 @@ function folderZip(list) {
 
 // input: a File (zip or activities.csv), or a list of { file, path } from an unzipped folder.
 export async function readExport(input, onProgress = () => {}) {
+  await libs();
   if (Array.isArray(input)) {
     if (input.length === 1) return readExport(input[0].file, onProgress);
     const diag = { input: "folder", files: range(input.length) };
@@ -396,6 +401,7 @@ async function fromZip(zip, onProgress, diag) {
 
 // Route points for some activities. Returns Map id -> [[lat, lon, ele], ...]
 export async function readRoutes(data, acts, onProgress = () => {}) {
+  await libs();
   const routes = new Map();
   if (!data.zip) return routes;
   let done = 0;

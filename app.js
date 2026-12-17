@@ -56,6 +56,8 @@ if (inApp) {
 }
 if (isPhone && !inApp && !sessionStorage.getItem("yr-mobnote")) {
   $("mobnote").hidden = false;
+  // after the buttons and the live sample, so phone visitors see the result before the "use a computer" advice
+  document.querySelector(".hero .showcase").after($("mobnote"));
   $("mnx").onclick = () => { $("mobnote").hidden = true; sessionStorage.setItem("yr-mobnote", "1"); };
   const copy = async (text, btn) => {
     try { await navigator.clipboard.writeText(text); } catch { prompt("", text); return; }
@@ -121,15 +123,26 @@ const demo = demoData();
 const dv = $("demovid");
 if (dv && matchMedia("(prefers-reduced-motion: reduce)").matches) { dv.removeAttribute("autoplay"); dv.pause(); dv.controls = true; }
 soundToggle(dv, $("demosound"), new Proxy({}, { get: (_, k) => T()[k] }));
-const demoStory = $("demo") ? createStory($("demo"), { duration: 4200, loop: true }) : null;
+// The how-to video further down only loads and plays once it scrolls into view.
+if (dv && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) { if ($("recap").hidden) dv.play().catch(() => {}); } else if (!dv.paused) dv.pause();
+  }), { threshold: .5 }).observe(dv);
+}
+// A live sample recap right in the hero, so visitors see the result before they need any file.
+const demoStory = $("demo") ? createStory($("demo"), { duration: 3600, loop: true }) : null;
+if (demoStory) {
+  // only animate while it is on screen
+  new IntersectionObserver(es => demoStory.pause(!es[es.length - 1].isIntersecting || !$("recap").hidden), { threshold: .25 }).observe($("demo"));
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) demoStory.pause(true);
+}
 function landingDemo() {
   if (!demoStory) return;
   const s = yearStats(demo.activities, new Date().getFullYear());
   demoStory.set(buildCards(s, demo.firstName, demo.routes));
-  const u = units(false, st.cardLang), c = CARD[st.cardLang];
-  const fl = [[`${u.d(s.dist)} km`, c.distLead], [c.persona[s.persona][0], c.rhythmLead.replace(/ a$/, "")], [`${u.n(s.fun.pho)}`, c.fPhoEst], [`${s.streak} ${c.days}`, c.streak]];
-  fl.forEach(([b, sp], i) => ($("f" + (i + 1)).innerHTML = `<b>${b}</b><span>${sp}</span>`));
 }
+const openSample = from => { showStudio(demoData()); track("sample", { from }); };
+$("demoopen").onclick = () => openSample("demo");
 
 /* ---------- loading ---------- */
 const status = txt => { $("status").textContent = txt; $("hstatus").textContent = txt; };
@@ -184,7 +197,21 @@ async function dropped(dt) {
   return out;
 }
 document.querySelectorAll('a[href="#guide"]').forEach(a => a.addEventListener("click", () => track("guide-open")));
-$("sample").onclick = () => { showStudio(demoData()); track("sample"); };
+$("sample").onclick = () => openSample("hero");
+// Phones can't make the Strava export, so there the sample is the main button.
+if (isPhone) {
+  const fileBtn = document.querySelector('.hero .cta label[for="file"]');
+  $("sample").classList.replace("ghost", "primary"); fileBtn.classList.replace("primary", "ghost");
+  $("sample").after(fileBtn);
+}
+// Someone opened a friend's challenge link: say so at the top.
+if (new URLSearchParams(location.search).get("utm_source") === "challenge") { $("kick").dataset.t = "chKicker"; track("challenge-visit"); }
+// From the sample studio to the guide for making your own.
+$("samplego").onclick = () => {
+  track("sample-go");
+  back();
+  requestAnimationFrame(() => $("guide").scrollIntoView({ behavior: "smooth" }));
+};
 $("file").addEventListener("change", e => { open(e.target.files[0]); e.target.value = ""; });
 
 const player = createStory($("player"), { duration: 6000, onChange: i => {
@@ -247,6 +274,8 @@ function showStudio(data) {
   $("nm").value = st.name;
   dv?.pause();
   $("landing").hidden = true; $("recap").hidden = false; $("again").hidden = false; $("navguide").hidden = true;
+  demoStory?.pause(true);
+  $("samplebar").hidden = !data.sample; $("challenge").hidden = !!data.sample;
   musSync(true);
   scrollTo(0, 0);
   controls(); found();
@@ -381,6 +410,7 @@ function showDone(out) {
   $("dsave").hidden = !ios;
   $("dsave").onclick = () => { track("save-file"); dl(out.blob, out.name); };
   $("ddonate").hidden = !DONATE?.qr;
+  $("dchal").hidden = !!st.data?.sample;
   m.hidden = false; requestAnimationFrame(() => m.classList.add("in"));
   player.pause(true); vfabUI();
   (ios ? $("dshare") : $("dclose")).focus();
@@ -400,6 +430,25 @@ $("dsite").onclick = async e => {
   const btn = e.currentTarget;
   try { await navigator.clipboard.writeText(url); btn.textContent = T().doneCopied; setTimeout(() => ($("dsite").textContent = T().doneSite), 1800); } catch { prompt("", url); }
 };
+/* "challenge your friends": a ready-made message with your headline number and the site link */
+function challengeText() {
+  const t = T(), s = st.s, u = units(st.mi, st.lang);
+  const what = s.dist > 1000 ? `${u.d(s.dist)} ${u.short}` : `${u.h(s.moving)} ${t.chHours}`;
+  return fill(t.chText, { year: st.year, what, n: u.n(s.count) });
+}
+async function challenge(btn, where) {
+  if (!st.s?.count) return;
+  const url = SITE + "?utm_source=challenge", text = challengeText();
+  track("challenge", { where, device });
+  if (navigator.share && matchMedia("(pointer:coarse)").matches) {
+    try { await navigator.share({ text, url }); return; } catch (e) { if (e?.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { prompt("", `${text} ${url}`); return; }
+  const lab = btn.querySelector("span"); lab.textContent = T().chCopied;
+  setTimeout(() => (lab.textContent = T().challenge), 2600);
+}
+$("challenge").onclick = e => challenge(e.currentTarget, "studio");
+$("dchal").onclick = e => challenge(e.currentTarget, "done");
 $("ddonate").onclick = () => { track("donate-click"); hideDone(); $("donate").scrollIntoView({ behavior: "smooth" }); };
 $("dagain").onclick = () => { hideDone(); $("themes").scrollIntoView({ behavior: "smooth", block: "center" }); };
 let busy = false, job = null;
@@ -426,9 +475,12 @@ async function video(cards, name) {
   $("rstatus").textContent = ""; $("vjob").hidden = false; vjobUI();
   track("video-start", { type, theme, music, device, enc, ...app });
   job.lock = await wakeLock();
+  let tEta = t0;
   const prog = p => {
+    // a fallback encoder starts over from 0: restart the time estimate too
+    if (p < job.p - .05) { tEta = performance.now(); job.eta = null; }
     job.p = p;
-    const el = (performance.now() - t0) / 1000;
+    const el = (performance.now() - tEta) / 1000;
     // remaining time from the average speed so far, smoothed so the number doesn't jump around
     if (p > .05 && el > 2.5) { const rem = el * (1 - p) / p; job.eta = job.eta == null ? rem : job.eta * .85 + rem * .15; }
     if (performance.now() - job.shown > 250 || p >= 1) { job.shown = performance.now(); vjobUI(); }
@@ -437,7 +489,7 @@ async function video(cards, name) {
     const { makeVideo } = await import("./video.js");
     const out = await makeVideo({ cards, host: $("render"), music, musicStart: st.musStart, name, onProgress: prog, signal: job.ac.signal, autoDownload: !canShareFiles });
     $("rstatus").textContent = canShareFiles ? t.videoReadyIOS : out.noMusic ? t.videoNoMusic : t.videoDone;
-    track("video-ok", { type, theme, music: music && !out.noMusic, seconds: Math.round((performance.now() - t0) / 1000), device, enc: out.enc, ...app });
+    track("video-ok", { type, theme, music: music && !out.noMusic, seconds: Math.round((performance.now() - t0) / 1000), device, enc: out.enc, codec: out.codec, ...(out.retries ? { retries: out.retries } : {}), ...app });
     offerShare(out);
     done = out;
   } catch (e) {
@@ -447,7 +499,7 @@ async function video(cards, name) {
     } else {
       console.error(e);
       $("rstatus").textContent = inApp ? t.videoFailInApp : t.videoFail;
-      track("video-fail", { type, reason: String(e?.message || e).slice(0, 40), device, enc, p: bucket(job.p), ...app });
+      track("video-fail", { type, reason: String(e?.message || e).replace(/\s+/g, " ").slice(0, 240), err: e?.name || "", device, enc, p: bucket(job.p), ...app });
     }
   } finally {
     job.lock?.release().catch(() => {});
@@ -488,7 +540,7 @@ $("mkvideo").onclick = () => video(st.cards, fileBase());
 $("vidone").onclick = () => { const i = player.index, c = st.cards[i]; video([c], `${fileBase()}-${String(i + 1).padStart(2, "0")}-${c.kind}`); };
 
 /* ---------- navigation, drag and drop ---------- */
-const back = e => { e?.preventDefault(); job?.ac.abort(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); musSync(false); if (dv?.autoplay) dv.play().catch(() => {}); status(""); $("file").value = ""; vfabUI(); };
+const back = e => { e?.preventDefault(); job?.ac.abort(); $("recap").hidden = true; $("landing").hidden = false; $("found").hidden = true; $("again").hidden = true; $("navguide").hidden = false; st.data = null; st.photo = ""; photoUI(); musSync(false); demoStory?.pause(false); status(""); $("file").value = ""; vfabUI(); };
 $("again").onclick = back; $("home").onclick = back;
 let depth = 0;
 const hasFile = e => [...(e.dataTransfer?.types || [])].includes("Files");

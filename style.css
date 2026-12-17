@@ -450,3 +450,17 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
 .inapp .eb{display:flex;flex-wrap:wrap;gap:10px}
 .inapp small{font-size:12.5px;color:var(--mu);line-height:1.5}
 #rstatus:empty{display:none}
+
+/* live sample recap in the hero: the result is visible before any file is needed */
+.livedemo{display:flex;flex-direction:column;align-items:center;gap:16px}
+.livedemo .phone{width:min(300px,72vw)}
+.livedemo .story{cursor:pointer}
+.ld-tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.ld-tag .dot{width:7px;height:7px;border-radius:50%;background:#2ecc71;box-shadow:0 0 10px #2ecc71}
+/* how-to video, now below the features */
+.howvid{padding:10px 24px 50px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.howvid h2{font-family:"Barlow Condensed",sans-serif;font-weight:800;text-transform:uppercase;font-size:clamp(30px,5vw,46px);margin:0 0 22px}
+/* sample studio: point to making your own */
+.samplebar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:12px 18px;max-width:1180px;margin:18px auto 0;padding:12px 18px;border-radius:16px;background:rgba(252,76,2,.12);border:1px solid rgba(252,76,2,.35);font-weight:600;text-align:center}
+@media (max-width:760px){.samplebar{margin:12px 14px 0;font-size:14px}}
+.btn.chal svg{fill:#FFC53D}

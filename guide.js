@@ -9,21 +9,8 @@ const lines = n => Array.from({ length: n }, (_, i) => `<i class="g-ln" style="w
 function mocks(t) {
   const [mFrom, mSubj, mBody, mBtn] = t.mockMail;
   return [
-    // 1. avatar menu -> Settings
-    win("strava.com/dashboard", `
-<div class="g-top"><span class="g-logo"></span><i class="g-nav"></i><i class="g-nav"></i><i class="g-nav s"></i><span class="g-sp"></span><span class="g-btn o">Subscribe</span><span class="g-av"></span><span class="g-chev">⌄</span></div>
-<div class="g-menu">
-<span>Find Friends</span><span>My Profile</span><span class="hl">Settings${CURSOR}</span><span>Apps</span><span>Log Out</span>
-</div>
-<div class="g-feed">${lines(4)}</div>`),
-    // 2. sidebar -> My Account
-    win("strava.com/settings/profile", `
-<div class="g-top"><span class="g-logo"></span><i class="g-nav"></i><i class="g-nav"></i><span class="g-sp"></span><span class="g-av"></span></div>
-<div class="g-split">
-<div class="g-side"><span>My Profile</span><span class="on hl">My Account${CURSOR}</span><span>My Performance</span><span>Display Preferences</span><span>Privacy Controls</span><span>Data Permissions</span></div>
-<div class="g-main"><b class="g-h">My Account</b>${lines(5)}</div>
-</div>`),
-    // 3. Download your account -> Get Started -> Request Your Archive
+    /* 1. strava.com/account -> Download your account -> Get Started -> Request Your Archive
+       (no Settings -> My Account steps: the button next to it opens that page directly) */
     win("strava.com/account", `
 <div class="g-scroll">
 <div class="g-sec dim"><b>Login Details</b><u>Change Email Address</u></div>
@@ -33,13 +20,13 @@ function mocks(t) {
 <div class="g-sec dim"><b>Delete your account</b></div>
 </div>
 <span class="g-wheel" aria-hidden="true"></span>`),
-    // 4. email
+    // 2. email
     `<div class="g-win mail"><div class="g-bar"><i></i><i></i><i></i><span>Inbox</span></div><div class="g-page">
 <div class="g-mailrow"><span class="g-mav">S</span><div><b>${mFrom}</b><small>${mSubj}</small></div></div>
 <div class="g-mailbody"><p>${mBody}</p><span class="g-btn o hl">${mBtn}${CURSOR}</span>
 <div class="g-file"><span class="g-zip">ZIP</span><div><b>export_12345678.zip</b><small>↓ 100%</small></div></div></div>
 </div></div>`,
-    // 5. drop on this site
+    // 3. drop on this site
     `<div class="g-drop"><div class="g-file fly"><span class="g-zip">ZIP</span><div><b>export_12345678.zip</b></div></div><div class="g-dz"><span>${t.mockDrop}</span></div></div>`,
   ];
 }
@@ -50,21 +37,21 @@ export function renderGuide(el, t) {
   const m = mocks(t);
   el.innerHTML = `
 <div class="g-head"><h2>${t.guideTitle}</h2><p>${t.guideSub}</p></div>
-<div class="g-vid">
-<h3>${t.guideVid}</h3>
-<div class="g-vbox"><video src="img/guide.mp4" poster="img/guide.jpg" width="1280" height="720" controls muted playsinline preload="metadata" aria-label="${t.guideVid}"></video>${SOUND_BTN}</div>
-<ol class="g-vsteps">${t.guideVidSteps.map((s, i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${s}</button></li>`).join("")}</ol>
-<p class="g-vnote">${t.guideVidNote}</p>
-</div>
-<p class="g-or">${t.guideOr}</p>
 <ol class="g-steps">${t.guide.map(([h, p], i) => `
 <li class="g-step">
 <div class="g-txt"><span class="g-n">${i + 1}</span><h3>${h}</h3><p>${p}</p>
-${i === 1 ? `<a class="btn ghost sm" href="https://www.strava.com/account" target="_blank" rel="noopener">${t.openAccount}</a>` : ""}
-${i === 4 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
+${i === 0 ? `<a class="btn primary sm" href="https://www.strava.com/account" target="_blank" rel="noopener">${t.openAccount}</a>` : ""}
+${i === 2 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
 </div>
 <div class="g-ill" aria-hidden="true">${m[i]}</div>
-</li>`).join("")}</ol>`;
+</li>`).join("")}</ol>
+<div class="g-vid">
+<h3>${t.guideVid}</h3>
+<div class="g-vbox"><video src="img/guide.mp4" poster="img/guide.jpg" width="1280" height="720" controls muted playsinline preload="none" aria-label="${t.guideVid}"></video>${SOUND_BTN}</div>
+<ol class="g-vsteps">${t.guideVidSteps.map((s, i) => `<li><button type="button" data-i="${i}"><span>${i + 1}</span>${s}</button></li>`).join("")}</ol>
+<p class="g-vnote">${t.guideVidNote}</p>
+</div>
+`;
   wireVideo(el);
   el.querySelector('a[href*="strava.com/account"]')?.addEventListener("click", () => track("open-strava-account"));
   // Play each illustration's animation when it scrolls into view.
@@ -73,7 +60,7 @@ ${i === 4 ? `<a class="btn primary sm" href="#dropzone">${t.toDrop}</a>` : ""}
 }
 
 // Start time (s) of each step in img/guide.mp4.
-const VSTEPS = [0, 5.2, 10.5, 14.2, 19.5];
+const VSTEPS = [0, 14.2, 19.5];
 
 function wireVideo(el) {
   const v = el.querySelector(".g-vbox video"), bs = [...el.querySelectorAll(".g-vsteps button")];

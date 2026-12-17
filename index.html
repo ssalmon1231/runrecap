@@ -36,7 +36,7 @@
 
 <main id="landing">
 <section class="hero">
-<p class="kicker"><span class="dot"></span><span data-t="tagline"></span></p>
+<p class="kicker"><span class="dot"></span><span data-t="tagline" id="kick"></span></p>
 <h1 class="hh" id="hh"></h1>
 <p class="lead" data-t="heroText"></p>
 <div class="inapp" id="inapp" hidden role="alert">
@@ -56,18 +56,27 @@
 </div>
 <div class="cta">
 <label for="file" class="btn primary" data-t="choose"></label>
-<button class="btn ghost" id="sample" type="button" data-t="sample"></button>
+<button class="btn ghost" id="sample" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="sample"></span></button>
 </div>
 <p class="hint"><span data-t="dropHint"></span><span class="foldpick"> · <label for="folder" class="link" data-t="pickFolder"></label></span></p>
 <div class="errbox" hidden role="alert"><b class="et"></b><p class="ep"></p><div class="eb"><a class="btn primary sm errguide" href="#guide" data-t="errGuide"></a><label class="btn ghost sm" for="file" data-t="errRetry"></label></div></div>
 <a class="guidelink" href="#guide" data-t="guideLink"></a>
 <p class="status" id="hstatus" role="status" aria-live="polite"></p>
 <div class="showcase">
-<figure class="demovid"><video id="demovid" src="img/demo.mp4" poster="img/demo.jpg" width="1280" height="720" muted loop playsinline autoplay preload="metadata" aria-label="Video demo RunRecap"></video><button type="button" class="vsound" id="demosound" aria-pressed="false"></button></figure>
+<div class="livedemo">
+<span class="ld-tag"><span class="dot"></span><span data-t="demoTag"></span></span>
+<div class="phone"><div class="story" id="demo"></div></div>
+<button class="btn primary sm ld-open" id="demoopen" type="button" data-t="demoOpen"></button>
+</div>
 </div>
 </section>
 
 <section class="feats wrap"><div class="bento" id="feats"></div></section>
+
+<section class="howvid wrap">
+<h2 data-t="demoVidTitle"></h2>
+<figure class="demovid"><video id="demovid" src="img/demo.mp4" poster="img/demo.jpg" width="1280" height="720" muted loop playsinline preload="none" aria-label="Video demo RunRecap"></video><button type="button" class="vsound" id="demosound" aria-pressed="false"></button></figure>
+</section>
 
 <section class="guide wrap" id="guide"></section>
 
@@ -87,6 +96,7 @@
 </main>
 
 <main id="recap" hidden>
+<div class="samplebar" id="samplebar" hidden role="note"><span data-t="sampleNote"></span><button class="btn primary sm" id="samplego" type="button" data-t="sampleGo"></button></div>
 <div class="studio">
 <section class="stage">
 <div class="player-wrap">
@@ -126,6 +136,7 @@
 </div>
 <div class="row"><button class="btn ghost" id="saveone" data-t="saveOne"></button><button class="btn ghost" id="saveall" data-t="saveAll"></button></div>
 <button class="btn ghost wide" id="vidone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="videoOne"></span></button>
+<button class="btn ghost wide chal" id="challenge" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-t="challenge"></span></button>
 <button class="btn primary wide" id="share" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span data-t="share"></span></button>
 </div>
 <div class="strip" id="strip"></div>
@@ -155,6 +166,7 @@
 <div class="dbtns">
 <button class="btn primary" id="dshare" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg><span id="dsharet"></span></button>
 <button class="btn ghost" id="dsave" hidden data-t="doneSave"></button>
+<button class="btn ghost chal" id="dchal" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><span data-t="challenge"></span></button>
 <button class="btn ghost" id="dimgs" data-t="doneImgs"></button>
 <button class="btn ghost" id="dsite" data-t="doneSite"></button>
 <button class="btn ghost" id="ddonate" data-t="doneDonate"></button>
@@ -165,7 +177,7 @@
 <div class="vfab" id="vfab" hidden><button class="btn primary" id="vfabbtn" type="button"><i class="vff"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span id="vfabt"></span></button></div>
 <div id="render" aria-hidden="true"></div>
 <div id="dropall" hidden><span data-t="dropTitle"></span></div>
-<script src="vendor/html-to-image.js"></script>
+<script defer src="vendor/html-to-image.js"></script>
 <script type="module" src="app.js"></script>
 <!-- Vercel Web Analytics: anonymous visitor counts, no cookies, only active when hosted on Vercel -->
 <script>

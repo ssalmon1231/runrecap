@@ -221,13 +221,41 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 
-async function pickVideoCodec() {
-  for (const codec of ["avc1.640028", "avc1.4d0028", "avc1.42002a", "avc1.420034"]) {
-    const cfg = { codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS };
-    try { if ((await VideoEncoder.isConfigSupported(cfg)).supported) return cfg; } catch { /* next */ }
+// Every H.264 profile the browser says it can do, first with the GPU, then in software.
+// Some GPU drivers accept a config and only fail on the first frame, so each one is also tried on a few frames.
+const VCODECS = ["avc1.640028", "avc1.4d0028", "avc1.42002a", "avc1.420034"];
+async function videoConfigs() {
+  const out = [];
+  for (const hardwareAcceleration of ["no-preference", "prefer-software"]) {
+    let n = 0;
+    for (const codec of VCODECS) {
+      const cfg = { codec, width: W, height: H, bitrate: 8_000_000, framerate: FPS, hardwareAcceleration };
+      try { if ((await VideoEncoder.isConfigSupported(cfg)).supported && n++ < 2) out.push(cfg); } catch { /* next */ }
+    }
   }
-  return null;
+  return out;
 }
+const cfgName = c => c.codec + (c.hardwareAcceleration === "prefer-software" ? "/sw" : "/hw");
+async function probe(cfg, canvas) {
+  let err = null, got = 0;
+  const ve = new VideoEncoder({ output: () => got++, error: e => (err = e) });
+  try {
+    ve.configure(cfg);
+    for (let i = 0; i < 3; i++) {
+      const vf = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+      try { ve.encode(vf, { keyFrame: i === 0 }); } finally { vf.close(); }
+    }
+    await ve.flush();
+  } catch (e) {
+    // the real reason arrives through `error` a moment later; encode() itself only says "closed codec"
+    await new Promise(r => setTimeout(r, 30));
+    err ??= e;
+  }
+  try { ve.close(); } catch { /* already closed */ }
+  return err ? errText(err) : got ? null : "no output";
+}
+const errText = e => String(e?.message || e || "error").replace(/\s+/g, " ");
+
 async function pickAudioCodec() {
   if (typeof AudioEncoder === "undefined") return null;
   for (const [codec, mux] of [["mp4a.40.2", "aac"], ["opus", "opus"]]) {
@@ -258,58 +286,106 @@ async function encode({ cards, host, music, musicStart, name, onProgress, signal
   const canvas = document.createElement("canvas"); canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext("2d");
 
-  const vcfg = typeof VideoEncoder !== "undefined" ? await pickVideoCodec() : null;
-  if (vcfg) {
-    const acodec = audio ? await pickAudioCodec() : null;
-    const muxer = new Muxer({
-      target: new ArrayBufferTarget(),
-      video: { codec: "avc", width: W, height: H, frameRate: FPS },
-      ...(acodec ? { audio: { codec: acodec.mux, numberOfChannels: 2, sampleRate: 48000 } } : {}),
-      fastStart: "in-memory", firstTimestampBehavior: "offset",
-    });
-    let err = null;
-    const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => (err = e) });
-    ve.configure(vcfg);
-    // Cards are rendered just before they appear and freed once they are gone, so only two are in memory.
-    onProgress(.02);
-    for (let f = 0; f < frames; f++) {
-      if (err) throw err;
-      if (signal?.aborted) { try { ve.close(); } catch { /* closed */ } throw cancelled(); }
-      const idx = Math.min(cards.length - 1, Math.floor(f / FPS / DUR));
-      if (!layers[idx]) {
-        layers[idx] = await renderLayers(host, cards[idx].html, true);
-        if (idx >= 2) { freeLayers(layers[idx - 2]); layers[idx - 2] = null; }
+  ctx.fillStyle = "#222"; ctx.fillRect(0, 0, W, H);
+  const tried = [];
+  if (typeof VideoEncoder !== "undefined") {
+    // Music is encoded once, up front: if the audio encoder fails, the video is still made, only silent.
+    const sound = audio ? await encodeAudio(audio).catch(e => { tried.push("audio:" + errText(e).slice(0, 60)); return null; }) : null;
+    let runs = 0;
+    for (const cfg of await videoConfigs()) {
+      stop();
+      const bad = await probe(cfg, canvas);
+      if (bad) { tried.push(cfgName(cfg) + ":" + bad.slice(0, 60)); continue; }
+      try {
+        const blob = await webcodecs({ cfg, sound, cards, host, layers, ctx, canvas, frames, signal, onProgress });
+        if (autoDownload) download(blob, name + ".mp4");
+        return { blob, name: name + ".mp4", noMusic: music && !sound, enc: "webcodecs", codec: cfgName(cfg), retries: tried.length };
+      } catch (e) {
+        if (e?.code === "CANCELLED") throw e;
+        console.warn("video encoder failed, trying the next one", cfgName(cfg), e);
+        tried.push(cfgName(cfg) + ":" + errText(e).slice(0, 80));
+        layers.forEach((l, i) => { if (l) { freeLayers(l); layers[i] = null; } });
+        // a full run that broke halfway takes long: after two, use the recorder below
+        if (++runs >= 2) break;
       }
-      drawFrame(ctx, layers, f / FPS);
-      const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
-      ve.encode(vf, { keyFrame: f % (FPS * 2) === 0 });
-      vf.close();
-      while (ve.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 4));
-      if (f % 15 === 0) { onProgress(.02 + .93 * f / frames); await new Promise(r => setTimeout(r)); }
     }
-    await ve.flush(); ve.close();
-    if (acodec) {
-      const ae = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => (err = e) });
-      ae.configure(acodec.cfg);
-      const L = audio.getChannelData(0), R = audio.getChannelData(1), CH = 4800;
-      for (let i = 0; i < L.length; i += CH) {
-        const n = Math.min(CH, L.length - i), buf = new Float32Array(n * 2);
-        buf.set(L.subarray(i, i + n), 0); buf.set(R.subarray(i, i + n), n);
-        const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / 48000), data: buf });
-        ae.encode(ad); ad.close();
-      }
-      await ae.flush(); ae.close();
-    }
-    if (err) throw err;
-    muxer.finalize();
-    onProgress(1);
-    const blob = new Blob([muxer.target.buffer], { type: "video/mp4" });
-    if (autoDownload) download(blob, name + ".mp4");
-    return { blob, name: name + ".mp4", noMusic: music && (!audio || !acodec), enc: "webcodecs" };
   }
+  try {
+    const out = await record({ cards, host, layers, ctx, canvas, total, audio, signal, onProgress });
+    if (autoDownload) download(out.blob, name + out.ext);
+    return { blob: out.blob, name: name + out.ext, noMusic: music && !audio, enc: "mediarecorder", codec: out.type || "default", retries: tried.length };
+  } catch (e) {
+    if (e?.code === "CANCELLED") throw e;
+    if (tried.length) {
+      // "codec:reason" entries, shortened: which codecs were tried, then each distinct reason once
+      const names = tried.map(t => t.split(":")[0]), why = [...new Set(tried.map(t => t.slice(t.indexOf(":") + 1)))];
+      e = Object.assign(new Error(`${errText(e)} | ${why.join(" ; ")} | tried ${names.join(",")}`), { tried });
+    }
+    throw e;
+  }
+}
 
+async function encodeAudio(audio) {
+  const acodec = await pickAudioCodec();
+  if (!acodec) return null;
+  const chunks = []; let err = null;
+  const ae = new AudioEncoder({ output: (c, m) => chunks.push([c, m]), error: e => (err = e) });
+  ae.configure(acodec.cfg);
+  const L = audio.getChannelData(0), R = audio.getChannelData(1), CH = 4800;
+  for (let i = 0; i < L.length && !err; i += CH) {
+    const n = Math.min(CH, L.length - i), buf = new Float32Array(n * 2);
+    buf.set(L.subarray(i, i + n), 0); buf.set(R.subarray(i, i + n), n);
+    const ad = new AudioData({ format: "f32-planar", sampleRate: 48000, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(i * 1e6 / 48000), data: buf });
+    try { ae.encode(ad); } finally { ad.close(); }
+  }
+  await ae.flush().catch(e => (err ??= e)); try { ae.close(); } catch { /* closed */ }
+  if (err) throw err;
+  return chunks.length ? { mux: acodec.mux, chunks } : null;
+}
+
+async function webcodecs({ cfg, sound, cards, host, layers, ctx, canvas, frames, signal, onProgress }) {
+  const muxer = new Muxer({
+    target: new ArrayBufferTarget(),
+    video: { codec: "avc", width: W, height: H, frameRate: FPS },
+    ...(sound ? { audio: { codec: sound.mux, numberOfChannels: 2, sampleRate: 48000 } } : {}),
+    fastStart: "in-memory", firstTimestampBehavior: "offset",
+  });
+  let err = null;
+  const ve = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => (err = e) });
+  // the encoder reports its real problem through `error`, a moment after encode() starts refusing frames
+  const fail = async e => { await new Promise(r => setTimeout(r, 30)); try { ve.close(); } catch { /* closed */ } throw err || e; };
+  try { ve.configure(cfg); } catch (e) { await fail(e); }
+  // Cards are rendered just before they appear and freed once they are gone, so only two are in memory.
+  onProgress(.02);
+  for (let f = 0; f < frames; f++) {
+    if (err || ve.state === "closed") await fail(new Error("encoder closed"));
+    if (signal?.aborted) { try { ve.close(); } catch { /* closed */ } throw cancelled(); }
+    const idx = Math.min(cards.length - 1, Math.floor(f / FPS / DUR));
+    if (!layers[idx]) {
+      layers[idx] = await renderLayers(host, cards[idx].html, true);
+      if (idx >= 2 && layers[idx - 2]) { freeLayers(layers[idx - 2]); layers[idx - 2] = null; }
+    }
+    drawFrame(ctx, layers, f / FPS);
+    const vf = new VideoFrame(canvas, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
+    try { ve.encode(vf, { keyFrame: f % (FPS * 2) === 0 }); } catch (e) { vf.close(); await fail(e); }
+    vf.close();
+    while (ve.encodeQueueSize > 8 && !err) await new Promise(r => setTimeout(r, 4));
+    if (f % 15 === 0) { onProgress(.02 + .93 * f / frames); await new Promise(r => setTimeout(r)); }
+  }
+  try { await ve.flush(); } catch (e) { await fail(e); }
+  if (err) await fail(err);
+  ve.close();
+  sound?.chunks.forEach(([c, m]) => muxer.addAudioChunk(c, m));
+  muxer.finalize();
+  onProgress(1);
+  return new Blob([muxer.target.buffer], { type: "video/mp4" });
+}
+
+async function record({ cards, host, layers, ctx, canvas, total, audio, signal, onProgress }) {
+  const stop = () => { if (signal?.aborted) throw cancelled(); };
   // Fallback: record the canvas in real time. Every card has to be ready up front, so the
   // backgrounds stay still here to keep memory low.
+  layers.forEach((l, i) => { if (l) { freeLayers(l); layers[i] = null; } });
   if (typeof MediaRecorder === "undefined" || !canvas.captureStream) throw new Error("NO_VIDEO");
   for (let i = 0; i < cards.length; i++) {
     stop();
@@ -345,7 +421,6 @@ async function encode({ cards, host, music, musicStart, name, onProgress, signal
   stream.getTracks().forEach(t => t.stop());
   if (aborted) throw cancelled();
   onProgress(1);
-  const blob = new Blob(chunks, { type: type || "video/webm" }), file = name + (type.includes("mp4") ? ".mp4" : ".webm");
-  if (autoDownload) download(blob, file);
-  return { blob, name: file, noMusic: music && !audio, enc: "mediarecorder" };
+  if (!chunks.length) throw new Error("recorder made no data (" + (type || "default") + ")");
+  return { blob: new Blob(chunks, { type: type || "video/webm" }), ext: type.includes("mp4") ? ".mp4" : ".webm", type };
 }
