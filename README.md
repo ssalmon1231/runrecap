@@ -67,15 +67,21 @@ Giờ trong `activities.csv` là giờ UTC. Web đổi sang múi giờ của tr�
 
 ## Chạy trên máy
 
-Đây là web tĩnh, không cần build và không cần cài gì.
+Repo có 2 phần:
+
+- **Trang tổng kết năm** (`/`): web tĩnh, ES module thuần, không cần build.
+- **RunRecap 2.0 app** (`/app/`): Vite + React + TypeScript, đăng nhập Strava/Google/email, đồng bộ Strava, lưu dữ liệu trên máy, đóng gói Android/iOS bằng Capacitor. Hướng dẫn tạo khóa: [setup-checklist.md](plans/261218-0843-runrecap-full-app-expansion/setup-checklist.md).
 
 ```bash
 git clone https://github.com/ssalmon1231/yearrecap-strava.git
 cd yearrecap-strava
-python3 -m http.server 8765
+npm install
+npm run dev        # http://localhost:5173/ (trang cũ) và http://localhost:5173/app/ (app mới)
+npx vercel dev     # thêm /api (đăng nhập, Strava), cần file .env.local (xem .env.example)
+npm test
 ```
 
-Mở http://localhost:8765. Phải mở qua một web server (không mở trực tiếp file `index.html`) vì code dùng ES module.
+Chưa có khóa Supabase thì app chạy chế độ khách (dữ liệu chỉ trên máy). Trang cũ vẫn mở được bằng `python3 -m http.server 8765` như trước.
 
 Để test mà không cần dữ liệu thật, tạo file export giả:
 
@@ -89,7 +95,7 @@ Xem đầu file `tools/make_fake_export.mjs` để biết các tuỳ chọn khá
 
 ## Đăng lên mạng
 
-Kéo cả thư mục lên Vercel, Netlify, Cloudflare Pages hoặc GitHub Pages là chạy.
+Vercel: `vercel.json` đã cấu hình `npm run build` → `dist/` (trang cũ ở `/`, app ở `/app/`) và các hàm `/api`. Khai báo biến môi trường theo `.env.example`.
 
 1. Sửa `config.js`: `APP_NAME` (tên in trên thẻ), `SITE_URL` (đường dẫn in dưới mỗi thẻ), `DONATE` (ảnh QR ủng hộ, để trống thì ẩn).
 2. Trong `index.html`, đổi `og:url`, `canonical`, `og:image` và `twitter:image` sang địa chỉ của bạn để ảnh xem trước hiện đúng khi chia sẻ link.
@@ -111,7 +117,12 @@ File `.vercelignore` đã loại `tools/`, `docs/` và `README.md` khỏi bản 
 | `track.js` | Đếm ẩn danh các hành động chính bằng Umami |
 | `themes.js` | 5 theme màu |
 | `i18n.js` | Chữ tiếng Việt và tiếng Anh |
-| `app.js` | Giao diện chính |
+| `app.js` | Giao diện trang tổng kết năm (mở được từ dữ liệu app qua `/?vault=1`) |
+| `vault.js`, `polyline.js` | Kho dữ liệu IndexedDB trên máy, giải mã đường đi Strava (dùng chung) |
+| `app/`, `src/` | RunRecap 2.0 app (React + TypeScript) |
+| `api/` | Hàm Vercel: Strava OAuth, đồng bộ, webhook, xóa tài khoản |
+| `supabase/migrations/` | Schema cơ sở dữ liệu + Row Level Security |
+| `capacitor.config.ts` | Cấu hình app Android/iOS |
 
 ## Giấy phép
 

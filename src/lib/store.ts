@@ -1,0 +1,57 @@
+// App state: a tiny external store (no library). Components read it with useApp().
+import { useSyncExternalStore } from "react";
+import type { Session } from "@supabase/supabase-js";
+import type { ActivityRecord, Profile, Pt, Tab } from "./types";
+import type { Lang } from "../i18n";
+import { DICT } from "../i18n";
+
+export interface State {
+  ready: boolean;
+  tab: Tab;
+  lang: Lang;
+  mi: boolean;
+  records: ActivityRecord[];
+  routes: Map<string, Pt[]>;
+  firstName: string;
+  session: Session | null;
+  profile: Profile | null;
+  syncing: boolean;
+  busy: string; // progress text for long tasks (file import)
+  toast: { text: string; kind: "ok" | "err"; id: number } | null;
+  sheet: null | "auth" | "quick";
+}
+
+const initialLang = (localStorage.getItem("yr-lang") as Lang) || (navigator.language?.startsWith("vi") ? "vi" : "en");
+const tabFromHash = (): Tab => { const h = location.hash.replace(/^#\/?/, ""); return (["home", "studio", "recaps", "profile"].includes(h) ? h : "home") as Tab; };
+
+let state: State = {
+  ready: false, tab: tabFromHash(), lang: initialLang === "en" ? "en" : "vi", mi: localStorage.getItem("rr-mi") === "1",
+  records: [], routes: new Map(), firstName: "", session: null, profile: null, syncing: false, busy: "", toast: null, sheet: null,
+};
+const listeners = new Set<() => void>();
+
+export const getState = () => state;
+export function setState(patch: Partial<State>) { state = { ...state, ...patch }; listeners.forEach(l => l()); }
+const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
+
+export function useApp() {
+  const s = useSyncExternalStore(subscribe, getState);
+  return { ...s, t: DICT[s.lang] };
+}
+
+let toastId = 0, toastTimer: ReturnType<typeof setTimeout> | undefined;
+export function toast(text: string, kind: "ok" | "err" = "ok") {
+  clearTimeout(toastTimer);
+  setState({ toast: { text, kind, id: ++toastId } });
+  toastTimer = setTimeout(() => setState({ toast: null }), 4200);
+}
+
+export function goTab(tab: Tab) {
+  if (location.hash !== `#/${tab}`) history.replaceState(null, "", `#/${tab}`);
+  setState({ tab });
+  scrollTo(0, 0);
+}
+addEventListener("hashchange", () => setState({ tab: tabFromHash() }));
+
+export function setLang(lang: Lang) { localStorage.setItem("yr-lang", lang); document.documentElement.lang = lang; setState({ lang }); }
+export function setUnits(mi: boolean) { localStorage.setItem("rr-mi", mi ? "1" : "0"); setState({ mi }); }
