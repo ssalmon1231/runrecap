@@ -2,9 +2,8 @@
 // Codec probing, the music mix and audio encoding are shared with the year-recap export in /video.js.
 import { Muxer, ArrayBufferTarget } from "../../vendor/mp4-muxer.mjs";
 import { encodeAudio, makeMusic, probe, videoConfigs } from "../../video.js";
-import { MUSIC } from "../../config.js";
+import { MUSIC_URL } from "../lib/platform";
 
-export const MUSIC_URL = "../" + MUSIC.src; // the app lives in /app/, the music next to it
 const FPS = 30;
 
 export interface EncodeJob {

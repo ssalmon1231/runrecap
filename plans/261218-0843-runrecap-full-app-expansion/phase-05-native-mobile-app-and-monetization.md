@@ -1,10 +1,19 @@
 ---
 title: "Phase 5: Native Android & iOS App + Monetization (RunRecap Pro)"
-status: todo
+status: in-progress
 effort: "4-5w"
 ---
 
 # Phase 5: Đóng Gói Native App (Android & iOS) + Mô Hình Doanh Thu (`RunRecap Pro`)
+
+## Implementation Status (2026-12-19)
+
+Đã chuẩn bị phần không cần tài khoản:
+- Dự án Android trong `android/` (icon, màn hình chờ, link đăng nhập `runrecap://auth/callback`, tắt sao lưu dữ liệu app lên cloud).
+- Chia sẻ qua bảng chia sẻ của máy và lưu vào thư viện ảnh trong `src/lib/share.ts`; nhạc nền được chép vào app bằng `scripts/copy-native.mjs`.
+- Build thử: `npm run cap:sync`, rồi `android/gradlew.bat assembleDebug` với JDK 21 (Gradle 8.11 không chạy được với JDK 25).
+
+**Chưa thử trên điện thoại thật.** Còn mở: dự án iOS (cần macOS hoặc CI, và `NSPhotoLibraryAddUsageDescription` để lưu ảnh), ký bản phát hành, App Links, HealthKit / Health Connect, push, widget, RunRecap Pro.
 
 ## Overview
 

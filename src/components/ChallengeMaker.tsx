@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setChallenge, setState, toast, useApp } from "../lib/store";
 import { CH_SPORTS, encodeChallenge, isOver, type Challenge } from "../lib/challenge";
 import { isNative, SITE_URL } from "../lib/platform";
+import { shareText } from "../lib/share";
 import { fmtUnits } from "../lib/format";
 import { ImageActions, useFonts } from "./ImageActions";
 import { PALETTES } from "../studio/draw";
@@ -30,7 +31,7 @@ export function ChallengeMaker() {
   const send = async () => {
     if (!ok) return toast(c.invalid, "err");
     const text = fmt(c.text, { what: whatOf(ch, lang) }), url = linkOf(ch);
-    if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ text, url }); return; } catch (e) { if ((e as Error)?.name === "AbortError") return; } }
+    if (await shareText(text, url)) return;
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast(c.copied); } catch { prompt("", `${text} ${url}`); }
   };
   const radio = <T extends string>(list: readonly T[], v: T, label: (k: T) => string, on: (k: T) => void, aria: string) => <div className="chips" role="radiogroup" aria-label={aria}>{list.map(k => <button key={k} role="radio" aria-checked={k === v} onClick={() => on(k)}>{label(k)}</button>)}</div>;

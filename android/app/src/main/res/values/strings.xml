@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">RunRecap</string>
+    <string name="title_activity_main">RunRecap</string>
+    <string name="package_name">com.runrecap.app</string>
+    <string name="custom_url_scheme">com.runrecap.app</string>
+</resources>

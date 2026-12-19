@@ -7,7 +7,7 @@ const config: CapacitorConfig = {
   appName: "RunRecap",
   webDir: "dist/app",
   backgroundColor: "#0E0E0E",
-  android: { allowMixedContent: false },
+  android: { allowMixedContent: false, adjustMarginsForEdgeToEdge: "auto" },
   ios: { contentInset: "always", scheme: "RunRecap" },
 };
 

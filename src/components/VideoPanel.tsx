@@ -5,6 +5,7 @@ import { loadFonts } from "../studio/draw";
 import { SECONDS, VH, VW } from "../studio/route-video";
 import { STUDIO } from "../studio/text";
 import { MUSIC } from "../../config.js";
+import { MUSIC_URL } from "../lib/platform";
 import { fmt } from "../i18n";
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
@@ -24,7 +25,7 @@ export function VideoPanel({ name, music, musicStart, onMusic, prepare, version,
 
   const listen = () => {
     if (playing) return stopAudio();
-    const a = (audio.current ??= new Audio("../" + MUSIC.src));
+    const a = (audio.current ??= new Audio(MUSIC_URL));
     a.currentTime = musicStart; a.ontimeupdate = () => { if (a.currentTime > musicStart + seconds) stopAudio(); };
     setPlaying(true); a.play().catch(() => setPlaying(false));
   };
@@ -37,8 +38,8 @@ export function VideoPanel({ name, music, musicStart, onMusic, prepare, version,
     } catch (e) { if ((e as Error)?.name !== "AbortError") { console.error(e); toast(s.videoFail, "err"); } }
     finally { if (abort.current === ctl) setProgress(null); }
   };
-  const save = () => { download(done!.blob, `${name}.${done!.ext}`); toast(s.savedVideo); };
-  const share = async () => { if ((await shareFile(done!.blob, `${name}.${done!.ext}`)) === "failed") save(); };
+  const save = async () => { try { await download(done!.blob, `${name}.${done!.ext}`); toast(s.savedVideo); } catch (e) { console.error(e); toast(s.exportFail, "err"); } };
+  const share = async () => { if ((await shareFile(done!.blob, `${name}.${done!.ext}`)) === "failed") await save(); };
 
   return (
     <>
@@ -58,7 +59,7 @@ export function VideoPanel({ name, music, musicStart, onMusic, prepare, version,
           <div className="field"><b>{s.videoReady}</b>{done.silent && <small className="muted">{s.noMusic}</small>}</div>
           <div className="row-btns actions">
             {canShare(done.blob.type) && <button className="btn primary" onClick={() => void share()}>{s.share}</button>}
-            <button className={`btn ${canShare(done.blob.type) ? "ghost" : "primary"}`} onClick={save}>{s.save}</button>
+            <button className={`btn ${canShare(done.blob.type) ? "ghost" : "primary"}`} onClick={() => void save()}>{s.save}</button>
           </div>
         </>
       ) : <div className="actions"><button className="btn primary wide" onClick={() => void make()}>{fmt(s.makeVideo, { s: seconds })}</button></div>}

@@ -104,7 +104,7 @@ flowchart TB
 | 2 | [Phase 2: Post-Workout Creative Studio](./phase-02-post-workout-creative-studio.md) | Studio tạo nội dung sau mỗi buổi tập: 5 Transparent PNG Sticker, 6 Photo Overlay (Hóa đơn chạy bộ, Editorial, Race Finisher…), Video vẽ route 10s, Share 1 chạm | Tuần 3–4 | Code xong, chờ test trên điện thoại thật |
 | 3 | [Phase 3: Weekly & Monthly Recaps, PR Trophy & City Heatmap](./phase-03-weekly-monthly-recaps-and-heatmap.md) | Weekly Recap, Monthly Photo Dump & Wallpaper, Dashboard mục tiêu & Tủ huy hiệu PR, City Heatmap (Privacy Zone 200m), Year Recap v2 (YoY từ dữ liệu Strava) | Tuần 5–6 | Code xong, chờ test trên điện thoại thật |
 | 4 | [Phase 4: Dynamic Templates, Smart Notifications & Viral Growth](./phase-04-growth-templates-and-notifications.md) | Kho template động từ Cloud (giải chạy VN, lễ Tết), kho nhạc royalty-free 5–8 bài, Web Push / Email nhắc Chủ nhật & buổi chạy mới, Screenshot OCR, Viral Challenge | Tuần 7–9 | Xong phần không cần khóa |
-| 5 | [Phase 5: Native Android & iOS App + Monetization (RunRecap Pro)](./phase-05-native-mobile-app-and-monetization.md) | Đóng gói Capacitor 7 lên Google Play & App Store, HealthKit + Health Connect, Sign in with Apple, Push FCM/APNs, Home Screen Widgets, RevenueCat IAP + VietQR/SePay | Tuần 10–14 | Pending |
+| 5 | [Phase 5: Native Android & iOS App + Monetization (RunRecap Pro)](./phase-05-native-mobile-app-and-monetization.md) | Đóng gói Capacitor 7 lên Google Play & App Store, HealthKit + Health Connect, Sign in with Apple, Push FCM/APNs, Home Screen Widgets, RevenueCat IAP + VietQR/SePay | Tuần 10–14 | Đang chuẩn bị (Android) |
 
 ---
 

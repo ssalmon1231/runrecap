@@ -16,9 +16,9 @@ export function useFonts() {
 export function ImageActions({ paint, name, copy = false }: { paint: (c: HTMLCanvasElement) => void; name: string; copy?: boolean }) {
   const { lang } = useApp(), s = STUDIO[lang], ready = useFonts(), shareable = canShare("image/png"), file = name + ".png";
   const png = async () => { await loadFonts(); const c = document.createElement("canvas"); paint(c); return canvasBlob(c); };
-  const save = async () => { try { download(await png(), file); toast(s.saved); } catch (e) { console.error(e); toast(s.exportFail, "err"); } };
+  const save = async () => { try { await download(await png(), file); toast(s.saved); } catch (e) { console.error(e); toast(s.exportFail, "err"); } };
   const share = async () => {
-    try { const b = await png(); if ((await shareFile(b, file)) === "failed") { download(b, file); toast(s.saved); } }
+    try { const b = await png(); if ((await shareFile(b, file)) === "failed") { await download(b, file); toast(s.saved); } }
     catch (e) { console.error(e); toast(s.exportFail, "err"); }
   };
   return (
