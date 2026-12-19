@@ -100,6 +100,15 @@
 .stk b{font-family:"Barlow Condensed",sans-serif;font-weight:900;line-height:1;white-space:nowrap;color:var(--bs)}
 .stk span{font-size:34px;font-weight:700;line-height:1.2}
 
+/* year over year */
+.yoy{display:flex;flex-direction:column;gap:26px;margin-top:20px}
+.yoy-r{display:grid;grid-template-columns:120px 1fr;gap:6px 20px;align-items:center}
+.yoy-r span{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:56px;line-height:1}
+.yoy-r>i{display:block;height:54px;border-radius:27px;background:color-mix(in srgb,var(--fg) 10%,transparent);overflow:hidden}
+.yoy-r>i>i{display:block;height:100%;border-radius:27px;background:var(--fg);opacity:.35}
+.yoy-r.on>i>i{background:var(--ac);opacity:1}
+.yoy-r b{grid-column:2;font-size:34px;font-weight:700}
+
 /* summary */
 .yc-summary .yc-body{justify-content:center;top:100px;bottom:150px}
 .sum{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px}

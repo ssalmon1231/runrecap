@@ -2,20 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { setState, toast, useApp } from "../lib/store";
 import { streamPoints } from "../lib/actions";
 import { duration, fmtUnits, groupName, when } from "../lib/format";
-import { canCopyImage, canShare, canvasBlob, copyImage, download, shareFile } from "../lib/share";
 import { useRoute } from "../components/ActivityRow";
+import { ImageActions, useFonts } from "../components/ImageActions";
+import { VideoPanel } from "../components/VideoPanel";
 import { ImportButton } from "../components/ImportButton";
 import { PoweredByStrava } from "../components/StravaButton";
 import { IPlus } from "../components/Icons";
 import { buildModel, type Show, type ToggleKey } from "../studio/model";
-import { clampView, coverScale, loadFonts, loadPhoto, PALETTES, VIEW0, type Photo, type View } from "../studio/draw";
+import { clampView, coverScale, loadPhoto, PALETTES, VIEW0, type Photo, type View } from "../studio/draw";
 import { renderSticker, STICKERS, type StickerKind } from "../studio/stickers";
 import { photoBox, PHOTOS, RATIOS, renderPhoto, type PhotoKind, type Ratio } from "../studio/photos";
 import { prepareVideo, SECONDS, VH, VW } from "../studio/route-video";
 import { STUDIO } from "../studio/text";
-import { MUSIC } from "../../config.js";
 import { dayKey } from "../../stats.js";
-import { fmt } from "../i18n";
 import type { Pt } from "../lib/types";
 
 type Mode = "sticker" | "photo" | "video";
@@ -32,7 +31,6 @@ function loadPrefs(): Prefs {
     };
   } catch { return PREFS; }
 }
-const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export function StudioPage() {
   const { t, lang, mi, records, studioUid, profile } = useApp();
@@ -43,12 +41,11 @@ export function StudioPage() {
   const [prefs, setPrefs] = useState(loadPrefs);
   const [photo, setPhoto] = useState<Photo | null>(null), [view, setView] = useState<View>(VIEW0);
   const [race, setRace] = useState(""), [bib, setBib] = useState(""), [pr, setPr] = useState(false), [note, setNote] = useState("");
-  const [fontsReady, setFonts] = useState(false);
+  const fontsReady = useFonts();
   const canvas = useRef<HTMLCanvasElement>(null), fileInput = useRef<HTMLInputElement>(null);
   const set = (p: Partial<Prefs>) => setPrefs(old => { const next = { ...old, ...p }; localStorage.setItem("rr-studio", JSON.stringify(next)); return next; });
   const { mode } = prefs;
 
-  useEffect(() => { void loadFonts().then(() => setFonts(true)); }, []);
   // Draw at once with the stored route; Strava's detailed points (splits, elevation) replace it when they arrive.
   useEffect(() => {
     if (!r) return;
@@ -102,14 +99,7 @@ export function StudioPage() {
     try { const p = await loadPhoto(file); setPhoto(p); setView(VIEW0); } catch { toast(s.photoFail, "err"); }
   };
 
-  // Export always uses a canvas of its own, so a running preview can never end up in the file.
-  const exportPng = async () => { await loadFonts(); const c = document.createElement("canvas"); paint(c); return canvasBlob(c); };
   const fileName = () => `runrecap-${mode === "sticker" ? prefs.sticker : mode === "photo" ? prefs.photo : "route"}-${dayKey(new Date(r!.dateMs))}`;
-  const savePng = async () => { try { download(await exportPng(), fileName() + ".png"); toast(s.saved); } catch (e) { console.error(e); toast(s.exportFail, "err"); } };
-  const sharePng = async () => {
-    try { const b = await exportPng(); if ((await shareFile(b, fileName() + ".png")) === "failed") { download(b, fileName() + ".png"); toast(s.saved); } }
-    catch (e) { console.error(e); toast(s.exportFail, "err"); }
-  };
 
   if (!r || !model) return (
     <div className="page">
@@ -196,72 +186,11 @@ export function StudioPage() {
             ? <VideoPanel key={r.uid} name={fileName()} music={prefs.music} musicStart={prefs.musicStart} onMusic={p => set(p)}
                 prepare={() => prepareVideo(model, { pal, show: prefs.show, watermark, photo, view })} version={paint} />
             : (
-              <div className="row-btns actions">
-                {canShare("image/png") && <button className="btn primary" disabled={!fontsReady} onClick={() => void sharePng()}>{s.share}</button>}
-                <button className={`btn ${canShare("image/png") ? "ghost" : "primary"}`} disabled={!fontsReady} onClick={() => void savePng()}>{s.save}</button>
-                {mode === "sticker" && canCopyImage() && <button className="btn ghost" disabled={!fontsReady} onClick={() => void copyImage(exportPng()).then(ok => toast(ok ? s.copied : s.exportFail, ok ? "ok" : "err"))}>{s.copy}</button>}
-              </div>
+              <ImageActions paint={paint} name={fileName()} copy={mode === "sticker"} />
             )}
           {r.source === "strava" && <PoweredByStrava text={t.poweredBy} />}
         </div>
       </div>
     </div>
-  );
-}
-
-// Music choice, rendering with progress, then share / download. `version` changes with every visual edit.
-function VideoPanel({ name, music, musicStart, onMusic, prepare, version }: {
-  name: string; music: boolean; musicStart: number; onMusic: (p: { music?: boolean; musicStart?: number }) => void;
-  prepare: () => (ctx: CanvasRenderingContext2D, t: number) => void; version: unknown;
-}) {
-  const { lang } = useApp(), s = STUDIO[lang];
-  const [progress, setProgress] = useState<number | null>(null), [done, setDone] = useState<{ blob: Blob; ext: string; silent: boolean } | null>(null);
-  const abort = useRef<AbortController | null>(null), audio = useRef<HTMLAudioElement | null>(null), [playing, setPlaying] = useState(false);
-  const stopAudio = () => { audio.current?.pause(); setPlaying(false); };
-  // an edit makes the finished video (or the one being made) out of date
-  useEffect(() => { setDone(null); abort.current?.abort(); }, [version, music, musicStart]);
-  useEffect(() => () => { abort.current?.abort(); audio.current?.pause(); }, []);
-
-  const listen = () => {
-    if (playing) return stopAudio();
-    const a = (audio.current ??= new Audio("../" + MUSIC.src));
-    a.currentTime = musicStart; a.ontimeupdate = () => { if (a.currentTime > musicStart + SECONDS) stopAudio(); };
-    setPlaying(true); a.play().catch(() => setPlaying(false));
-  };
-  const make = async () => {
-    stopAudio(); setDone(null); setProgress(0);
-    const ctl = (abort.current = new AbortController());
-    try {
-      const [{ encodeCanvas }] = await Promise.all([import("../studio/encode"), loadFonts()]);
-      setDone(await encodeCanvas({ width: VW, height: VH, seconds: SECONDS, draw: prepare(), music, musicStart, onProgress: setProgress, signal: ctl.signal }));
-    } catch (e) { if ((e as Error)?.name !== "AbortError") { console.error(e); toast(s.videoFail, "err"); } }
-    finally { if (abort.current === ctl) setProgress(null); }
-  };
-  const save = () => { download(done!.blob, `${name}.${done!.ext}`); toast(s.savedVideo); };
-  const share = async () => { if ((await shareFile(done!.blob, `${name}.${done!.ext}`)) === "failed") save(); };
-
-  return (
-    <>
-      <div className="field">
-        <div className="chips"><button aria-pressed={music} onClick={() => { stopAudio(); onMusic({ music: !music }); }}>{s.music}</button></div>
-        {music && <label className="slider">{s.musicStart} {mmss(musicStart)}
-          <input type="range" min={0} max={Math.floor(MUSIC.length - SECONDS)} step={1} value={musicStart} onChange={e => { stopAudio(); onMusic({ musicStart: +e.target.value }); }} /></label>}
-        {music && <div className="music-row"><button className="btn ghost sm" onClick={listen}>{playing ? s.stop : s.listen}</button><small className="muted">{MUSIC.credit}</small></div>}
-      </div>
-      {progress !== null ? (
-        <div className="making" role="status">
-          <progress max={1} value={progress} /><span>{fmt(s.making, { p: Math.round(progress * 100) })}</span>
-          <button className="btn ghost sm" onClick={() => abort.current?.abort()}>{s.cancel}</button>
-        </div>
-      ) : done ? (
-        <>
-          <div className="field"><b>{s.videoReady}</b>{done.silent && <small className="muted">{s.noMusic}</small>}</div>
-          <div className="row-btns actions">
-            {canShare(done.blob.type) && <button className="btn primary" onClick={() => void share()}>{s.share}</button>}
-            <button className={`btn ${canShare(done.blob.type) ? "ghost" : "primary"}`} onClick={save}>{s.save}</button>
-          </div>
-        </>
-      ) : <div className="actions"><button className="btn primary wide" onClick={() => void make()}>{s.makeVideo}</button></div>}
-    </>
   );
 }

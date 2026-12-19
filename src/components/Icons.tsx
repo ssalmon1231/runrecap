@@ -10,6 +10,7 @@ export const IUpload = () => <P d="M11 16V7.8l-3.6 3.6L6 10l6-6 6 6-1.4 1.4L13 7
 export const ISync = () => <P d="M12 4a8 8 0 0 1 7.4 5H17v2h6V5h-2v2.6A10 10 0 0 0 2 12h2a8 8 0 0 1 8-8m8 8a8 8 0 0 1-15.4 3H7v-2H1v6h2v-2.6A10 10 0 0 0 22 12z" />;
 export const ITrash = () => <P d="M9 3h6l1 2h4v2H4V5h4zm-3 6h12l-1 12H7z" />;
 export const IClose = () => <P d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z" />;
+export const ITrophy = () => <P d="M7 3h10v2h4v3a4 4 0 0 1-4.3 4A5 5 0 0 1 13 14.9V18h4v3H7v-3h4v-3.1A5 5 0 0 1 7.3 12 4 4 0 0 1 3 8V5h4zm0 4H5v1c0 1 .8 1.9 2 2zm10 0v3c1.2-.1 2-1 2-2V7z" />;
 export const IGoogle = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#EA4335" d="M12 10.2v3.9h5.4c-.2 1.3-1.6 3.9-5.4 3.9a6 6 0 0 1 0-12c1.9 0 3.1.8 3.8 1.5l2.6-2.5A9.6 9.6 0 0 0 12 2.4a9.6 9.6 0 0 0 0 19.2c5.5 0 9.2-3.9 9.2-9.4 0-.6-.1-1.1-.2-1.6z" /></svg>
 );

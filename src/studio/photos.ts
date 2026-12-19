@@ -8,11 +8,11 @@ export const RATIOS = { "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080,
 export type Ratio = keyof typeof RATIOS;
 export interface PhotoOpts { pal: Palette; show: Show; watermark: boolean; photo: Photo | null; view: View; race: string; bib: string; pr: boolean; note: string }
 
-interface Frame { W: number; H: number; top: number; bottom: number; L: number; R: number }
+export interface Frame { W: number; H: number; top: number; bottom: number; L: number; R: number }
 type Draw = (ctx: Ctx, m: Model, o: PhotoOpts, f: Frame) => void;
 
 // Stories cover the top and bottom with their own buttons, so text stays inside these margins.
-const frameOf = (W: number, H: number): Frame => { const story = H / W > 1.6; return { W, H, top: story ? 210 : 72, bottom: H - (story ? 250 : 64), L: 72, R: W - 72 }; };
+export const frameOf = (W: number, H: number): Frame => { const story = H / W > 1.6; return { W, H, top: story ? 210 : 72, bottom: H - (story ? 250 : 64), L: 72, R: W - 72 }; };
 
 // The area a photo fills, used for dragging too. The polaroid shows it inside its frame.
 export function photoBox(kind: PhotoKind, W: number, H: number): [number, number, number, number] {
@@ -26,7 +26,7 @@ function ground(ctx: Ctx, m: Model, o: PhotoOpts, W: number, H: number, route = 
 }
 
 // A row of stats in equal columns, label above number.
-function statRow(ctx: Ctx, items: Stat[], x: number, y: number, w: number, o: PhotoOpts, size = 82) {
+export function statRow(ctx: Ctx, items: Omit<Stat, "key">[], x: number, y: number, w: number, o: { pal: Palette }, size = 82) {
   const cw = w / Math.max(1, items.length);
   items.forEach((s, i) => {
     text(ctx, s.label, x + cw * i, y, { size: 27, weight: 600, color: o.pal.fg, max: cw - 16, alpha: 0.85 });

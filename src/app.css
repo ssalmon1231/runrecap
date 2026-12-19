@@ -142,6 +142,33 @@ input[type="range"] { padding: 0; height: 28px; border: 0; background: none; acc
 .making progress { flex: 1 1 100%; height: 8px; accent-color: var(--o); }
 .making span { flex: 1; font-size: 14px; }
 
+/* home dashboard */
+.dash { display: grid; gap: 12px; }
+@media (min-width: 900px) { .dash { grid-template-columns: 2fr 1fr; } }
+.goal-empty { flex-direction: row; align-items: center; justify-content: space-between; }
+.goal-empty .btn { flex: none; }
+.goal-head, .goal-nums { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.goal-nums b { font-family: "Barlow Condensed", sans-serif; font-size: 44px; font-weight: 900; line-height: 1; }
+.goal-nums span { font-weight: 700; }
+.goal-bar { height: 10px; border-radius: 5px; background: var(--k4); overflow: hidden; }
+.goal-bar i { display: block; height: 100%; border-radius: 5px; background: var(--o); }
+.streak b { font-family: "Barlow Condensed", sans-serif; font-size: 30px; font-weight: 800; line-height: 1.1; }
+.link-btn { border: 0; padding: 8px; margin: -8px; background: none; color: var(--o2); font-weight: 700; font-size: 14px; cursor: pointer; }
+.cabinet { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.pr { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 8px 14px; border-radius: 16px; border: 1px solid var(--line); background: var(--k2); cursor: pointer; }
+.pr:hover { background: var(--k3); }
+.pr svg { width: 28px; height: 28px; fill: #FFC83D; }
+.pr span { font-size: 12px; font-weight: 600; color: var(--mu); }
+.pr b { font-family: "Barlow Condensed", sans-serif; font-size: 23px; font-weight: 800; line-height: 1; white-space: nowrap; }
+.new-pr { font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: 0; text-transform: none; padding: 3px 8px; border-radius: 999px; background: #FFC83D; color: #111; white-space: nowrap; }
+.pr .new-pr { position: absolute; top: -7px; right: 6px; }
+.kicker .new-pr { margin-left: 8px; }
+
+/* recaps */
+.views { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.views::-webkit-scrollbar { display: none; }
+.views button { flex: none; font-size: 14px; padding: 10px 15px; }
+
 /* forms */
 input, select { width: 100%; padding: 13px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--k3); outline: none; }
 input:focus, select:focus { border-color: var(--o); }

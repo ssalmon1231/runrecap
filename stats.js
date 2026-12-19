@@ -22,6 +22,16 @@ export function years(acts) {
 export const KCAL_PER_KM = { Run: 65, Walk: 50, Hike: 60, Ride: 25, Swim: 250, Workout: 0, Other: 30 };
 export const KCAL_PER_H = { Workout: 350, Other: 300 };
 
+// The same numbers one year earlier, or null. The current year is compared up to today's date only.
+export function prevYear(all, year, sport = "All", now = new Date()) {
+  const toDate = year === now.getFullYear();
+  const end = toDate ? new Date(year - 1, now.getMonth(), now.getDate(), now.getHours(), now.getMinutes()) : new Date(year, 0, 1);
+  const acts = all.filter(a => a.date.getFullYear() === year - 1 && a.date < end && (sport === "All" || a.group === sport));
+  if (!acts.length) return null;
+  const sum = k => acts.reduce((s, a) => s + (a[k] || 0), 0);
+  return { year: year - 1, toDate, count: acts.length, dist: sum("dist"), moving: sum("moving"), elev: sum("elev") };
+}
+
 export function yearStats(all, year, sport = "All") {
   const acts = all
     .filter(a => a.date.getFullYear() === year && (sport === "All" || a.group === sport))
@@ -87,6 +97,7 @@ export function yearStats(all, year, sport = "All") {
   const best = main ? top("dist", acts.filter(a => a.group === main.name)) : longest;
   return {
     year, sport, acts,
+    prev: prevYear(all, year, sport),
     count: acts.length, dist, moving, elev,
     activeDays: dayNums.length, daysSoFar,
     perDay, streak, streakEnd: streakEnd != null ? fromNum(streakEnd) : null,

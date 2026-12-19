@@ -7,6 +7,7 @@ import { StudioPage } from "./pages/StudioPage";
 import { RecapsPage } from "./pages/RecapsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AuthSheet } from "./components/AuthSheet";
+import { GoalSheet } from "./components/GoalSheet";
 import { QuickAddSheet } from "./components/QuickAddSheet";
 import { IHome, IRecap, IStudio, IUser } from "./components/Icons";
 
@@ -46,6 +47,7 @@ export function App() {
       </main>
       {sheet === "auth" && <AuthSheet />}
       {sheet === "quick" && <QuickAddSheet />}
+      {sheet === "goal" && <GoalSheet />}
       {busy && <div className="busy" role="status">{busy}</div>}
       {toast && <div key={toast.id} className={`toast ${toast.kind}`} role="status" onClick={() => setState({ toast: null })}>{toast.text}</div>}
       {drag && <div className="dropall"><span>{t.importHint}</span></div>}

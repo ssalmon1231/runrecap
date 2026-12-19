@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { openStudio, setState, useApp } from "../lib/store";
+import { openRecap, openStudio, setState, useApp } from "../lib/store";
 import { syncStrava } from "../lib/actions";
 import { cloudEnabled } from "../lib/supabase";
 import { duration, fmtUnits, groupName, pace, totals, weekStart, when } from "../lib/format";
@@ -8,6 +8,9 @@ import { RouteThumb } from "../components/RouteThumb";
 import { ImportButton } from "../components/ImportButton";
 import { PoweredByStrava, StravaButton } from "../components/StravaButton";
 import { IPlus, ISync } from "../components/Icons";
+import { Cabinet, GoalCard, StreakCard, usePRs } from "../components/Progress";
+import { isNewPR } from "../studio/progress";
+import { RECAP } from "../studio/recap-text";
 import { fmt } from "../i18n";
 
 export function HomePage() {
@@ -20,6 +23,7 @@ export function HomePage() {
   const week = useMemo(() => totals(records.filter(r => r.dateMs >= weekStart())), [records]);
   const yr = useMemo(() => totals(records.filter(r => new Date(r.dateMs).getFullYear() === year)), [records, year]);
   const connected = !!profile?.strava_connected;
+  const prs = usePRs(), newPR = latest && prs.find(p => p.uid === latest.uid && isNewPR(p));
   const name = firstName || profile?.display_name?.split(" ").pop() || "";
 
   return (
@@ -60,7 +64,7 @@ export function HomePage() {
 
           {latest && (
             <section className="card latest">
-              <p className="kicker">{t.latest}</p>
+              <p className="kicker">{t.latest}{newPR && <em className="new-pr">{RECAP[lang].newPR} {RECAP[lang].pr[newPR.key]}</em>}</p>
               <div className="latest-body">
                 <RouteThumb pts={latestRoute} size={112} stroke={4} />
                 <div>
@@ -73,9 +77,15 @@ export function HomePage() {
                   </div>
                 </div>
               </div>
-              <button className="btn primary wide" onClick={() => openStudio(latest.uid)}>{t.makeContent}</button>
+              <div className="row-btns">
+                {newPR && <button className="btn primary" onClick={() => openRecap("pr", newPR.key)}>{RECAP[lang].showPR}</button>}
+                <button className={`btn ${newPR ? "ghost" : "primary"}`} onClick={() => openStudio(latest.uid)}>{t.makeContent}</button>
+              </div>
             </section>
           )}
+
+          <div className="dash"><GoalCard /><StreakCard /></div>
+          <Cabinet prs={prs} />
 
           <div className="row-btns">
             <button className="btn ghost" onClick={() => setState({ sheet: "quick" })}><IPlus />{t.quickAdd}</button>

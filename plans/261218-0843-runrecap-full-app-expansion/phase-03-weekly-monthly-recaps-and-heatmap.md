@@ -1,10 +1,18 @@
 ---
 title: "Phase 3: Weekly & Monthly Recaps, PR Trophy & City Heatmap"
-status: todo
+status: in-review
 effort: "2w"
 ---
 
 # Phase 3: Weekly / Monthly Recaps, Tủ Huy Hiệu PR & City Heatmap
+
+## Implementation Status (2026-12-19)
+
+Đã code xong: `src/studio/progress.ts` (tuần, tháng, chuỗi tuần, mục tiêu, PR), `src/studio/geo.ts` (gom khu vực, vùng riêng tư), `src/studio/recaps.ts` (vẽ thẻ), `src/components/RecapMaker.tsx`, `YearRecap.tsx`, `Progress.tsx`, `GoalSheet.tsx`; thẻ so sánh năm nằm trong `cards.js` nên trang tổng kết cũ cũng có.
+
+**Khác với bản kế hoạch:** file nằm ở `src/studio/` thay vì `src/core/`; vùng ẩn được dời lệch tâm để lỗ trống trên poster không chỉ thẳng vào nhà; heatmap không có nền bản đồ.
+
+**Còn mở:** mục tiêu năm mới lưu trên máy (`localStorage`), đồng bộ bảng `user_goals` khi có khóa Supabase; PR của buổi Strava tính theo cả buổi vì chưa có dữ liệu chi tiết; chưa có so sánh pace trung bình trong thẻ năm; chưa đo độ mượt của heatmap trên điện thoại thật; xuất 4K để Phase 5.
 
 ## Overview
 
