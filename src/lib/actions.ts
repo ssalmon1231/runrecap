@@ -81,8 +81,8 @@ export async function deleteRecord(r: ActivityRecord) {
 
 export async function clearDevice() {
   await vault.clearVault();
-  localStorage.removeItem("rr-pulled"); localStorage.removeItem("rr-goals");
-  setState({ goals: {} });
+  localStorage.removeItem("rr-pulled"); localStorage.removeItem("rr-goals"); localStorage.removeItem("rr-challenge");
+  setState({ goals: {}, challenge: null });
   await reloadVault();
 }
 

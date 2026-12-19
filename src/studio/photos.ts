@@ -1,12 +1,15 @@
 // Six photo cards in three frames (9:16, 4:5, 1:1). Without a photo they use a plain studio backdrop.
 import { pick, type Model, type Show, type Stat } from "./model";
-import { alpha, backdrop, drawPhoto, drawRoute, mark, measure, numUnit, rr, scrim, text, wrap, SITE, type Ctx, type Palette, type Photo, type View } from "./draw";
+import { alpha, backdrop, drawPhoto, drawRoute, inkOn, mark, measure, numUnit, rr, scrim, text, wrap, SITE, type Ctx, type Palette, type Photo, type View } from "./draw";
+
+import { drawMotif } from "./motifs";
+import type { Theme } from "./templates";
 
 export const PHOTOS = ["receipt", "magazine", "finisher", "minimal", "splits", "polaroid"] as const;
 export type PhotoKind = (typeof PHOTOS)[number];
 export const RATIOS = { "9:16": [1080, 1920], "4:5": [1080, 1350], "1:1": [1080, 1080] } as const;
 export type Ratio = keyof typeof RATIOS;
-export interface PhotoOpts { pal: Palette; show: Show; watermark: boolean; photo: Photo | null; view: View; race: string; bib: string; pr: boolean; note: string }
+export interface PhotoOpts { theme?: Theme | null; pal: Palette; show: Show; watermark: boolean; photo: Photo | null; view: View; race: string; bib: string; pr: boolean; note: string }
 
 export interface Frame { W: number; H: number; top: number; bottom: number; L: number; R: number }
 type Draw = (ctx: Ctx, m: Model, o: PhotoOpts, f: Frame) => void;
@@ -22,7 +25,14 @@ export function photoBox(kind: PhotoKind, W: number, H: number): [number, number
 }
 
 function ground(ctx: Ctx, m: Model, o: PhotoOpts, W: number, H: number, route = true) {
-  if (o.photo) drawPhoto(ctx, o.photo, 0, 0, W, H, o.view); else backdrop(ctx, W, H, o.pal, route && o.show.route ? m.route : null);
+  if (o.photo) { drawPhoto(ctx, o.photo, 0, 0, W, H, o.view); if (o.theme) drawMotif(ctx, W, H, o.theme); } else wall(ctx, W, H, o, route && o.show.route ? m.route : null);
+}
+function wall(ctx: Ctx, W: number, H: number, o: PhotoOpts, route: Model["route"]) {
+  if (!o.theme) return backdrop(ctx, W, H, o.pal, route);
+  const g = ctx.createLinearGradient(0, 0, W * 0.4, H); g.addColorStop(0, o.theme.bg[0]); g.addColorStop(1, o.theme.bg[1]);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  if (route) drawRoute(ctx, route, [-W * 0.15, H * 0.08, W * 1.3, H * 0.84], { color: alpha("#FFFFFF", 0.06), width: 46 });
+  drawMotif(ctx, W, H, o.theme);
 }
 
 // A row of stats in equal columns, label above number.
@@ -144,7 +154,7 @@ const finisher: Draw = (ctx, m, o, f) => {
   const head = o.pr ? m.d.pr : m.d.finisher, hs = 76, hw = measure(ctx, head, { size: hs, weight: 900, fam: "head" }) + 44;
   const tag = o.pal.id === "white" ? "#FC4C02" : o.pal.ac;
   rr(ctx, f.L, y - 84, hw, 96, 12); ctx.fillStyle = tag; ctx.fill();
-  text(ctx, head, f.L + 22, y - 10, { size: hs, weight: 900, fam: "head", color: ["lime", "gold"].includes(o.pal.id) ? "#111" : "#fff" });
+  text(ctx, head, f.L + 22, y - 10, { size: hs, weight: 900, fam: "head", color: inkOn(tag) });
   text(ctx, label, f.L + hw + 26, y - 10, { size: hs, weight: 800, fam: "head", color: o.pal.fg, max: w - hw - 26 });
   if (o.show.route && m.route && o.photo && story) drawRoute(ctx, m.route, [f.R - 230, y - 350, 230, 230], { color: o.pal.fg, width: 10 });
   if (o.watermark) mark(ctx, f.L, f.bottom, o.pal.fg, "left", 27);
@@ -220,7 +230,8 @@ const polaroid: Draw = (ctx, m, o, f) => {
     drawPhoto(t.getContext("2d")!, o.photo, 0, 0, t.width, t.height, o.view);
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(t, 0, 0, f.W, f.H);
     ctx.fillStyle = "rgba(20,16,12,.38)"; ctx.fillRect(0, 0, f.W, f.H);
-  } else backdrop(ctx, f.W, f.H, o.pal, null);
+    if (o.theme) drawMotif(ctx, f.W, f.H, o.theme);
+  } else wall(ctx, f.W, f.H, o, null);
   ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 60; ctx.shadowOffsetY = 24; ctx.fillStyle = "#FAF7F0"; rr(ctx, c.x, c.y, c.w, c.h, 10); ctx.fill(); ctx.restore();
   ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   if (o.photo) drawPhoto(ctx, o.photo, x, y, w, h, o.view);

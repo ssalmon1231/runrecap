@@ -4,8 +4,9 @@ import type { Session } from "@supabase/supabase-js";
 import type { ActivityRecord, Profile, Pt, Tab } from "./types";
 import type { Lang } from "../i18n";
 import { DICT } from "../i18n";
+import { encodeChallenge, parseChallenge, type Challenge } from "./challenge";
 
-export const RECAP_VIEWS = ["week", "month", "wallpaper", "pr", "heatmap", "year"] as const;
+export const RECAP_VIEWS = ["week", "month", "wallpaper", "pr", "heatmap", "challenge", "year"] as const;
 export type RecapView = (typeof RECAP_VIEWS)[number];
 
 export interface State {
@@ -26,6 +27,8 @@ export interface State {
   recapView: RecapView;
   prKey: string; // record shown in the recaps tab ("" = the newest)
   goals: Record<number, number>; // year -> metres
+  invite: Challenge | null; // from a link a friend sent
+  challenge: Challenge | null; // accepted
 }
 
 const initialLang = (localStorage.getItem("yr-lang") as Lang) || (navigator.language?.startsWith("vi") ? "vi" : "en");
@@ -36,10 +39,14 @@ function loadGoals(): Record<number, number> {
   catch { return {}; }
 }
 
+const invite = parseChallenge(new URLSearchParams(location.search).get("c"));
+if (new URLSearchParams(location.search).has("c")) { const u = new URL(location.href); u.searchParams.delete("c"); history.replaceState(null, "", u); }
+
 let state: State = {
   ready: false, tab: tabFromHash(), lang: initialLang === "en" ? "en" : "vi", mi: localStorage.getItem("rr-mi") === "1",
   records: [], routes: new Map(), firstName: "", session: null, profile: null, syncing: false, busy: "", toast: null, sheet: null, studioUid: "",
   recapView: "week", prKey: "", goals: loadGoals(),
+  invite, challenge: parseChallenge(localStorage.getItem("rr-challenge")),
 };
 const listeners = new Set<() => void>();
 
@@ -67,6 +74,10 @@ export function goTab(tab: Tab) {
 // Open one workout in the studio.
 export function openStudio(uid: string) { setState({ studioUid: uid }); goTab("studio"); }
 export function openRecap(recapView: RecapView, prKey = "") { setState({ recapView, prKey }); goTab("recaps"); }
+export function setChallenge(c: Challenge | null) {
+  if (c) localStorage.setItem("rr-challenge", encodeChallenge(c)); else localStorage.removeItem("rr-challenge");
+  setState({ challenge: c, invite: null });
+}
 export function setGoal(year: number, metres: number) {
   const goals = { ...state.goals };
   if (metres > 0) goals[year] = metres; else delete goals[year];

@@ -9,6 +9,7 @@ import { ImportButton } from "../components/ImportButton";
 import { PoweredByStrava, StravaButton } from "../components/StravaButton";
 import { IPlus, ISync } from "../components/Icons";
 import { Cabinet, GoalCard, StreakCard, usePRs } from "../components/Progress";
+import { ChallengeCard, InviteCard } from "../components/ChallengeMaker";
 import { isNewPR } from "../studio/progress";
 import { RECAP } from "../studio/recap-text";
 import { fmt } from "../i18n";
@@ -40,6 +41,9 @@ export function HomePage() {
       </header>
 
       {cloudEnabled && !session && records.length > 0 && <p className="note">{t.guestNote}</p>}
+
+      <InviteCard />
+      <ChallengeCard />
 
       {!records.length ? (
         <section className="card hero-empty">

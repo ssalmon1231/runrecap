@@ -81,6 +81,12 @@ export function rr(ctx: Ctx, x: number, y: number, w: number, h: number, r: numb
 // "#RRGGBB" with an alpha.
 export const alpha = (hex: string, a: number) => hex + Math.round(Math.min(1, Math.max(0, a)) * 255).toString(16).padStart(2, "0");
 
+// Black or white, whichever reads better on a colour.
+export function inkOn(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 150 ? "#111111" : "#FFFFFF";
+}
+
 /* ---------- routes ---------- */
 
 // Fits a route into a box (equirectangular, centred).

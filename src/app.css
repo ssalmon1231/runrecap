@@ -164,6 +164,8 @@ input[type="range"] { padding: 0; height: 28px; border: 0; background: none; acc
 .pr .new-pr { position: absolute; top: -7px; right: 6px; }
 .kicker .new-pr { margin-left: 8px; }
 
+.invite { border-color: var(--o); background: radial-gradient(120% 120% at 100% 0%, rgba(252, 76, 2, .25), transparent 60%), var(--k2); }
+
 /* recaps */
 .views { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .views::-webkit-scrollbar { display: none; }

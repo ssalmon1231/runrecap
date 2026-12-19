@@ -1,10 +1,19 @@
 ---
 title: "Phase 4: Dynamic Templates, Smart Notifications & Viral Growth"
-status: todo
+status: in-progress
 effort: "2-3w"
 ---
 
 # Phase 4: Hệ Sinh Thái Template Động, Nhắc Nhở Thông Minh & Tăng Trưởng Viral
+
+## Implementation Status (2026-12-19)
+
+Đã làm các phần không cần khóa:
+- **Chủ đề theo mùa** (Tết, 30/4 và 2/9, Trung thu, Giáng sinh, trail, về đích): `src/studio/templates.json`, `templates.ts`, `motifs.ts`. Danh sách có sẵn trong app; muốn thêm chủ đề không cần deploy thì đặt `VITE_TEMPLATES_URL` trỏ tới file cùng định dạng. Chủ đề mới chỉ dùng được 6 kiểu họa tiết có sẵn. Không mô phỏng logo hay nhận diện của giải chạy thật.
+- **Thách đấu:** `src/lib/challenge.ts`, `src/components/ChallengeMaker.tsx`. Link chỉ chứa mục tiêu người gửi chọn, không có dữ liệu Strava.
+- **Đọc ảnh chụp màn hình:** `src/lib/ocr.ts`, `ocr-parse.ts` (tesseract.js chạy trên máy, tải bộ đọc từ jsDelivr lần đầu). Mới thử bằng ảnh tự tạo, chưa đo mốc 85% trên ảnh thật.
+
+**Còn mở:** nhạc nền thêm (cần file nhạc có giấy phép), thông báo đẩy, email và cron (cần khóa), đo phễu tăng trưởng.
 
 ## Overview
 

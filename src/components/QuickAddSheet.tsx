@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Sheet } from "./Sheet";
 import { setState, toast, useApp } from "../lib/store";
 import { addManual } from "../lib/actions";
@@ -16,6 +16,22 @@ export function QuickAddSheet() {
   const close = () => setState({ sheet: null });
   const num = (v: string) => Math.max(0, parseFloat(v.replace(",", ".")) || 0);
 
+  const shot = useRef<HTMLInputElement>(null), [scan, setScan] = useState<number | null>(null), [found, setFound] = useState(false);
+  const read = async (file?: File) => {
+    if (!file) return;
+    setScan(0); setFound(false);
+    try {
+      const { scanScreenshot } = await import("../lib/ocr"), r = await scanScreenshot(file, setScan);
+      if (!r.dist && !r.moving) return toast(t.scanNone, "err");
+      if (type === "Workout" && r.dist) setType("Run");
+      setDist(r.dist ? String(Math.round((r.dist / (mi ? 1609.344 : 1000)) * 100) / 100) : "");
+      const pad = (v: number) => String(v).padStart(2, "0");
+      setH(r.moving >= 3600 ? String(Math.floor(r.moving / 3600)) : ""); setM(r.moving ? pad(Math.floor((r.moving % 3600) / 60)) : ""); setS(r.moving ? pad(r.moving % 60) : "");
+      setFound(true);
+    } catch (e) { console.error(e); toast(t.scanFail, "err"); }
+    finally { setScan(null); }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const distM = num(dist) * (mi ? 1609.344 : 1000), moving = num(h) * 3600 + num(m) * 60 + num(s);
@@ -28,6 +44,9 @@ export function QuickAddSheet() {
   return (
     <Sheet title={t.quickTitle} onClose={close}>
       <form className="form" onSubmit={submit}>
+        <button type="button" className="btn ghost wide" disabled={scan !== null} onClick={() => shot.current?.click()}>{scan === null ? t.scan : fmt(t.scanning, { p: Math.round(scan * 100) })}</button>
+        <input ref={shot} type="file" accept="image/*" hidden onChange={e => { const f = e.target.files?.[0]; e.target.value = ""; void read(f); }} />
+        <p className={found ? "note" : "muted"} role="status">{found ? t.scanCheck : t.scanHint}</p>
         <div className="chips" role="radiogroup" aria-label={t.sport}>
           {SPORTS.map(x => <button type="button" key={x} role="radio" aria-checked={x === type} onClick={() => setType(x)}>{groupName(x, lang)}</button>)}
         </div>

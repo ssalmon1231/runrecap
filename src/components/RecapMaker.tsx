@@ -19,7 +19,7 @@ import { STUDIO } from "../studio/text";
 import { fmt } from "../i18n";
 import type { ActivityRecord, Pt } from "../lib/types";
 
-type View = Exclude<RecapView, "year">;
+type View = Exclude<RecapView, "year" | "challenge">;
 const PRIVACY = [0, 200, 500] as const, WEEK_VIDEO = 7, PHOTOS_MAX = 6;
 interface Prefs { ratio: Ratio; pal: string; privacy: number; music: boolean; musicStart: number }
 function loadPrefs(): Prefs {

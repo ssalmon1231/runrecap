@@ -9,17 +9,18 @@ import { ImportButton } from "../components/ImportButton";
 import { PoweredByStrava } from "../components/StravaButton";
 import { IPlus } from "../components/Icons";
 import { buildModel, type Show, type ToggleKey } from "../studio/model";
-import { clampView, coverScale, loadPhoto, PALETTES, VIEW0, type Photo, type View } from "../studio/draw";
+import { clampView, coverScale, loadPhoto, PALETTES, VIEW0, type Palette, type Photo, type View } from "../studio/draw";
 import { renderSticker, STICKERS, type StickerKind } from "../studio/stickers";
 import { photoBox, PHOTOS, RATIOS, renderPhoto, type PhotoKind, type Ratio } from "../studio/photos";
 import { prepareVideo, SECONDS, VH, VW } from "../studio/route-video";
+import { fetchThemes, localThemes, ordered } from "../studio/templates";
 import { STUDIO } from "../studio/text";
 import { dayKey } from "../../stats.js";
 import type { Pt } from "../lib/types";
 
 type Mode = "sticker" | "photo" | "video";
-interface Prefs { mode: Mode; sticker: StickerKind; photo: PhotoKind; ratio: Ratio; pal: string; show: Show; music: boolean; musicStart: number }
-const PREFS: Prefs = { mode: "photo", sticker: "stack", photo: "receipt", ratio: "9:16", pal: "orange", show: { route: true, pace: true, elev: true, hr: true, cal: true, date: true }, music: true, musicStart: 0 };
+interface Prefs { mode: Mode; sticker: StickerKind; photo: PhotoKind; ratio: Ratio; pal: string; show: Show; music: boolean; musicStart: number; theme: string }
+const PREFS: Prefs = { mode: "photo", sticker: "stack", photo: "receipt", ratio: "9:16", pal: "orange", show: { route: true, pace: true, elev: true, hr: true, cal: true, date: true }, music: true, musicStart: 0, theme: "" };
 const oneOf = <T,>(v: unknown, list: readonly T[], d: T): T => (list.includes(v as T) ? (v as T) : d);
 function loadPrefs(): Prefs {
   try {
@@ -27,7 +28,7 @@ function loadPrefs(): Prefs {
     return {
       mode: oneOf(p.mode, ["sticker", "photo", "video"] as const, PREFS.mode), sticker: oneOf(p.sticker, STICKERS, PREFS.sticker), photo: oneOf(p.photo, PHOTOS, PREFS.photo),
       ratio: oneOf(p.ratio, Object.keys(RATIOS) as Ratio[], PREFS.ratio), pal: oneOf(p.pal, PALETTES.map(x => x.id), PREFS.pal),
-      show: { ...PREFS.show, ...p.show }, music: p.music ?? true, musicStart: Number(p.musicStart) || 0,
+      show: { ...PREFS.show, ...p.show }, music: p.music ?? true, musicStart: Number(p.musicStart) || 0, theme: typeof p.theme === "string" ? p.theme : "",
     };
   } catch { return PREFS; }
 }
@@ -45,6 +46,9 @@ export function StudioPage() {
   const canvas = useRef<HTMLCanvasElement>(null), fileInput = useRef<HTMLInputElement>(null);
   const set = (p: Partial<Prefs>) => setPrefs(old => { const next = { ...old, ...p }; localStorage.setItem("rr-studio", JSON.stringify(next)); return next; });
   const { mode } = prefs;
+  const [themes, setThemes] = useState(localThemes);
+  useEffect(() => { void fetchThemes(import.meta.env.VITE_TEMPLATES_URL).then(l => { if (l) setThemes(l); }); }, []);
+  const theme = mode === "photo" ? themes.find(x => x.id === prefs.theme) ?? null : null;
 
   // Draw at once with the stored route; Strava's detailed points (splits, elevation) replace it when they arrive.
   useEffect(() => {
@@ -56,14 +60,14 @@ export function StudioPage() {
 
   const pts = r && streams?.uid === r.uid ? streams.pts : stored;
   const model = useMemo(() => (r ? buildModel(r, pts, lang, mi) : null), [r, pts, lang, mi]);
-  const pal = PALETTES.find(p => p.id === prefs.pal)!, watermark = !profile?.is_pro;
+  const pal = useMemo<Palette>(() => (theme ? { id: "theme", fg: theme.fg, ac: theme.ac, dark: false } : PALETTES.find(p => p.id === prefs.pal)!), [theme, prefs.pal]), watermark = !profile?.is_pro;
   const box = useMemo<[number, number, number, number]>(() => (mode === "video" ? [0, 0, VW, VH] : photoBox(prefs.photo, RATIOS[prefs.ratio][0], RATIOS[prefs.ratio][1])), [mode, prefs.photo, prefs.ratio]);
 
   const paint = useCallback((c: HTMLCanvasElement) => {
     if (!model) return;
     if (mode === "sticker") renderSticker(c, prefs.sticker, model, { pal, show: prefs.show, watermark });
-    else renderPhoto(c, prefs.photo, prefs.ratio, model, { pal, show: prefs.show, watermark, photo, view, race: race.trim(), bib: bib.trim(), pr, note: note.trim() });
-  }, [model, mode, prefs.sticker, prefs.photo, prefs.ratio, prefs.show, pal, watermark, photo, view, race, bib, pr, note]);
+    else renderPhoto(c, prefs.photo, prefs.ratio, model, { theme, pal, show: prefs.show, watermark, photo, view, race: race.trim(), bib: bib.trim(), pr, note: note.trim() });
+  }, [theme, model, mode, prefs.sticker, prefs.photo, prefs.ratio, prefs.show, pal, watermark, photo, view, race, bib, pr, note]);
 
   // live preview
   useEffect(() => {
@@ -152,6 +156,8 @@ export function StudioPage() {
             </div>
           )}
 
+          {mode === "photo" && <div className="field">{s.theme}{radio(["", ...ordered(themes).map(x => x.id)], theme?.id ?? "", k => themes.find(x => x.id === k)?.name[lang] ?? s.noTheme, k => set({ theme: k }), s.theme)}</div>}
+
           {mode === "photo" && <div className="field">{s.ratio}{radio(Object.keys(RATIOS) as Ratio[], prefs.ratio, k => k, k => set({ ratio: k }), s.ratio)}</div>}
 
           {mode === "photo" && prefs.photo === "finisher" && (
@@ -167,7 +173,7 @@ export function StudioPage() {
           )}
           {mode === "photo" && (prefs.photo === "magazine" || prefs.photo === "polaroid") && <label className="field">{s.note}<input maxLength={60} placeholder={s.notePh} value={note} onChange={e => setNote(e.target.value)} /></label>}
 
-          {!(mode === "photo" && prefs.photo === "receipt" && photo) && (
+          {!theme && !(mode === "photo" && prefs.photo === "receipt" && photo) && (
             <div className="field">{s.color}
               <div className="swatches" role="radiogroup" aria-label={s.color}>
                 {PALETTES.map(p => <button key={p.id} role="radio" aria-checked={p.id === prefs.pal} aria-label={s.colors[p.id as keyof typeof s.colors]} title={s.colors[p.id as keyof typeof s.colors]} onClick={() => set({ pal: p.id })}><i style={{ background: p.ac }} /></button>)}

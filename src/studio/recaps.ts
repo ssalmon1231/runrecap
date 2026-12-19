@@ -210,3 +210,19 @@ export function renderHeatmap(canvas: HTMLCanvasElement, W: number, H: number, s
   text(ctx, sub, f.L, f.bottom, { size: 32, weight: 600, color: o.pal.fg, max: f.R - f.L - (o.watermark ? 260 : 0) });
   if (o.watermark) mark(ctx, f.R, f.bottom, o.pal.fg, "right", 28);
 }
+
+/* ---------- challenge ---------- */
+
+export function renderChallenge(canvas: HTMLCanvasElement, W: number, H: number, km: number, sport: string, month: string, o: RecapOpts) {
+  const ctx = size(canvas, W, H), t = RECAP[o.lang].d, f = frameOf(W, H), w = f.R - f.L, fg = o.pal.fg, ac = accent(o.pal), small = H < 1200, mid = (f.top + f.bottom) / 2;
+  backdrop(ctx, W, H, o.pal, null);
+  ctx.save(); ctx.globalAlpha = 0.1; ctx.fillStyle = fg; // a bolt behind the number
+  const k = H * 0.00078; ctx.translate(W * 0.6, mid); ctx.rotate(0.1); ctx.scale(k, k);
+  ctx.beginPath(); for (const [x, y] of [[90, -620], [-330, 90], [-40, 90], [-120, 620], [330, -130], [40, -130]]) ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); ctx.restore();
+  text(ctx, t.chHead, f.L - 3, f.top + 96, { size: small ? 110 : 128, weight: 900, fam: "head", color: fg, max: w });
+  const s = small ? 400 : 480, y = mid + s * 0.36;
+  numUnit(ctx, String(km), "km", f.L - 8, y, { size: s, weight: 900, fam: "head", color: ac, unitColor: fg, max: w, unitScale: 0.3 });
+  text(ctx, `${sport} ${fmt(t.chIn, { month })}`, f.L, y + 92, { size: 56, weight: 700, color: fg, max: w });
+  text(ctx, t.chAsk, f.L - 2, f.bottom - 66, { size: 84, weight: 900, fam: "head", color: fg, max: w });
+  if (o.watermark) mark(ctx, f.L, f.bottom, fg, "left", 27);
+}
