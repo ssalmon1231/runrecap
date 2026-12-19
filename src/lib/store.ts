@@ -19,6 +19,7 @@ export interface State {
   busy: string; // progress text for long tasks (file import)
   toast: { text: string; kind: "ok" | "err"; id: number } | null;
   sheet: null | "auth" | "quick";
+  studioUid: string; // workout open in the studio ("" = the latest)
 }
 
 const initialLang = (localStorage.getItem("yr-lang") as Lang) || (navigator.language?.startsWith("vi") ? "vi" : "en");
@@ -26,7 +27,7 @@ const tabFromHash = (): Tab => { const h = location.hash.replace(/^#\/?/, ""); r
 
 let state: State = {
   ready: false, tab: tabFromHash(), lang: initialLang === "en" ? "en" : "vi", mi: localStorage.getItem("rr-mi") === "1",
-  records: [], routes: new Map(), firstName: "", session: null, profile: null, syncing: false, busy: "", toast: null, sheet: null,
+  records: [], routes: new Map(), firstName: "", session: null, profile: null, syncing: false, busy: "", toast: null, sheet: null, studioUid: "",
 };
 const listeners = new Set<() => void>();
 
@@ -51,6 +52,8 @@ export function goTab(tab: Tab) {
   setState({ tab });
   scrollTo(0, 0);
 }
+// Open one workout in the studio.
+export function openStudio(uid: string) { setState({ studioUid: uid }); goTab("studio"); }
 addEventListener("hashchange", () => setState({ tab: tabFromHash() }));
 
 export function setLang(lang: Lang) { localStorage.setItem("yr-lang", lang); document.documentElement.lang = lang; setState({ lang }); }

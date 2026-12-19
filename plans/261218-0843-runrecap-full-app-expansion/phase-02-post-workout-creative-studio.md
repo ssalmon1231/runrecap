@@ -1,10 +1,18 @@
 ---
 title: "Phase 2: Post-Workout Creative Studio"
-status: todo
+status: in-review
 effort: "2w"
 ---
 
 # Phase 2: Post-Workout Creative Studio (Động Cơ Giữ Chân 3–5 Lần/Tuần)
+
+## Implementation Status (2026-12-19)
+
+Đã code xong trong `src/studio/` (`splits.ts`, `model.ts`, `draw.ts`, `stickers.ts`, `photos.ts`, `route-video.ts`, `encode.ts`, `text.ts`), `src/lib/share.ts` và `src/pages/StudioPage.tsx`.
+
+**Khác với bản kế hoạch:** file nằm ở `src/studio/` thay vì `src/core/`; phần dò codec, nhạc và mã hóa âm thanh dùng lại từ `video.js` (chỉ thêm `export`).
+
+**Còn mở:** split từng km của buổi Strava cần `/api/strava/streams` (chờ khóa); chưa test trên iPhone/Android thật; lưu ảnh/chia sẻ trong app native (`@capacitor/share`, Camera Roll) làm ở Phase 5.
 
 ## Overview
 

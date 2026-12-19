@@ -189,6 +189,22 @@ export async function disconnectStrava(purge: boolean) {
   } catch (e) { fail(e); }
 }
 
+// Detailed GPS points of a Strava workout (time and elevation), for splits. Null when there are none to fetch:
+// other sources keep their full points in the vault already.
+const streamCache = new Map<string, Pt[]>();
+export async function streamPoints(r: ActivityRecord): Promise<Pt[] | null> {
+  if (r.source !== "strava" || !r.cloudId || !getState().session) return null;
+  const hit = streamCache.get(r.uid);
+  if (hit) return hit;
+  try {
+    const s = await api<{ latlng: [number, number][] | null; altitude: number[] | null; time: number[] | null }>(`/api/strava/streams/${r.cloudId}`, { method: "GET" });
+    if (!s.latlng || s.latlng.length < 2) return null;
+    const pts = s.latlng.map((p, i): Pt => [p[0], p[1], s.altitude?.[i] ?? null, s.time?.[i] != null ? r.dateMs + s.time[i] * 1000 : null]);
+    streamCache.set(r.uid, pts);
+    return pts;
+  } catch (e) { console.warn("streams", e); return null; } // the summary route is still shown
+}
+
 /* ---------- auth ---------- */
 
 export async function signInOAuth(provider: "google" | "apple") {

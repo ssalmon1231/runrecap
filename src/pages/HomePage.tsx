@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { goTab, setState, useApp } from "../lib/store";
+import { openStudio, setState, useApp } from "../lib/store";
 import { syncStrava } from "../lib/actions";
 import { cloudEnabled } from "../lib/supabase";
 import { duration, fmtUnits, groupName, pace, totals, weekStart, when } from "../lib/format";
@@ -73,7 +73,7 @@ export function HomePage() {
                   </div>
                 </div>
               </div>
-              <button className="btn primary wide" onClick={() => goTab("studio")}>{t.makeContent}</button>
+              <button className="btn primary wide" onClick={() => openStudio(latest.uid)}>{t.makeContent}</button>
             </section>
           )}
 

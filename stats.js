@@ -19,8 +19,8 @@ export function years(acts) {
 }
 
 // Rough energy when the export has no calories: kcal per km for a ~65 kg athlete.
-const KCAL_PER_KM = { Run: 65, Walk: 50, Hike: 60, Ride: 25, Swim: 250, Workout: 0, Other: 30 };
-const KCAL_PER_H = { Workout: 350, Other: 300 };
+export const KCAL_PER_KM = { Run: 65, Walk: 50, Hike: 60, Ride: 25, Swim: 250, Workout: 0, Other: 30 };
+export const KCAL_PER_H = { Workout: 350, Other: 300 };
 
 export function yearStats(all, year, sport = "All") {
   const acts = all

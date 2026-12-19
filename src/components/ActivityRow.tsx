@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { ActivityRecord } from "../lib/types";
-import { useApp } from "../lib/store";
+import { openStudio, useApp } from "../lib/store";
 import { deleteRecord } from "../lib/actions";
 import { duration, fmtUnits, groupName, pace, when } from "../lib/format";
 import { decodePolyline } from "../../polyline.js";
@@ -17,6 +17,7 @@ export function ActivityRow({ r }: { r: ActivityRecord }) {
   const u = fmtUnits(mi, lang), pts = useRoute(r);
   return (
     <li className="act">
+      <button className="act-open" aria-label={`${t.makeContent}: ${r.name || groupName(r.group, lang)}`} onClick={() => openStudio(r.uid)} />
       <RouteThumb pts={pts} size={56} stroke={2.5} />
       <div className="act-main">
         <b>{r.name || groupName(r.group, lang)}</b>
