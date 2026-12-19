@@ -9,13 +9,16 @@ export async function scanScreenshot(file: Blob, onProgress: (p: number) => void
   if (sum / (p.length / 4) < 115) for (let i = 0; i < p.length; i += 4) p[i] = p[i + 1] = p[i + 2] = 255 - p[i];
   ctx.putImageData(d, 0, 0);
   const { createWorker, PSM } = await import("tesseract.js");
-  const worker = await createWorker("eng", 1, { logger: m => { if (m.status === "recognizing text") { onProgress((pass + m.progress) / 2); if (m.progress === 1 && !pass) pass = 1; } } });
+  const worker = await createWorker("eng", 1, { logger: m => { if (m.status === "recognizing text") onProgress(Math.min(1, (pass + m.progress) / 3)); } });
   try {
     await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
-    // twice: small labels read best at full size, huge numbers when scaled down
-    const small = document.createElement("canvas"); small.width = Math.round(img.width * 0.6); small.height = Math.round(img.height * 0.6);
-    small.getContext("2d")!.drawImage(img, 0, 0, small.width, small.height);
-    const a = (await worker.recognize(img)).data.text, b = (await worker.recognize(small)).data.text;
-    return parseWorkoutText(`${a}\n${b}`);
+    // three sizes: huge numbers are misread at full size but read well when scaled down, small labels the other way round
+    const texts: string[] = [];
+    for (const w of [350, 470, img.width]) {
+      const c = document.createElement("canvas"), k = Math.min(1, w / img.width), x = c.getContext("2d")!; c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      x.imageSmoothingQuality = "high"; x.drawImage(img, 0, 0, c.width, c.height);
+      texts.push((await worker.recognize(c)).data.text); pass++;
+    }
+    return parseWorkoutText(texts.join("\n"));
   } finally { await worker.terminate(); }
 }

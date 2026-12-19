@@ -4,7 +4,7 @@ export interface Scan { dist: number; moving: number } // metres and seconds, 0 
 const KM = "km|kms|k?ilomet(?:er|re)?s?|ki\\s?l[oô]\\s?m[eé]t", MI = "mi|mile|miles|d[aặ]m";
 
 export function parseWorkoutText(raw: string): Scan {
-  const s = raw.normalize("NFC").replace(/[’‘′`]/g, "'").replace(/[”“″]/g, '"').replace(/''/g, '"').toLowerCase();
+  const s = raw.normalize("NFC").replace(/[’‘′`]/g, "'").replace(/[”“″]/g, '"').replace(/''/g, '"').replace(/(\d): (?=\d\d)/g, "$1:").toLowerCase();
   // "8.02 km", with the unit beside or under the number; "5:30 /km" and "10:30 km" are not distances
   const dists: { v: number; dec: boolean }[] = [];
   for (const m of s.matchAll(new RegExp(`(?<![\\d:.,'])(\\d{1,3}(?:[.,]\\d{1,3})?)\\s*(?:(${KM})|(${MI}))(?![\\p{L}/])`, "gu"))) {
@@ -23,7 +23,7 @@ export function parseWorkoutText(raw: string): Scan {
     else if (/^\s*(am|pm|sa|ch)\b/.test(after)) continue; // a time of day
     else if (m[3]) times.push(sec); else any.push(sec);
   }
-  for (const m of s.matchAll(/(?<!\d)(\d{1,2})'\s*([0-5]\d)(?:"|\s*\/)/g)) paces.push(+m[1] * 60 + +m[2]);
+  for (const m of s.matchAll(/(?<!\d)(\d{1,2})'\s*([0-5]\d)(?!\d)/g)) paces.push(+m[1] * 60 + +m[2]);
   for (const m of s.matchAll(/(?<![\d:])(?:(\d{1,2})\s*(?:h|hr|hrs|giờ)\s*)?(\d{1,2})\s*(?:m|min|mins|phút|ph)(?![\p{L}/])(?:\s*(\d{1,2})\s*(?:s|sec|giây)(?!\p{L}))?/gu)) if (m[1] || m[3]) times.push(+(m[1] || 0) * 3600 + +m[2] * 60 + +(m[3] || 0));
 
   const all = [...times, ...any];
