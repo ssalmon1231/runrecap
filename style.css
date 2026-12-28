@@ -441,6 +441,12 @@ h2{font-size:clamp(46px,6vw,84px);font-weight:900;text-wrap:balance}
 .vfab.busy .btn svg{display:none}
 .vfab.busy .btn{font-variant-numeric:tabular-nums}
 @keyframes vfin{from{opacity:0;transform:translate(-50%,20px)}}
+/* Strava export outage banner */
+.outage{margin:0 auto 24px;width:100%;max-width:680px;text-align:left;padding:16px 20px;border-radius:20px;background:rgba(255,59,48,.12);border:1.5px solid rgba(255,90,70,.7);box-shadow:0 12px 36px rgba(255,59,48,.14);display:flex;flex-direction:column;gap:8px}
+.outage .out-t{display:flex;gap:10px;align-items:center;font-size:17px;font-weight:800;color:#fff;line-height:1.35}
+.outage .out-t svg{flex:none;width:22px;height:22px;fill:#FF6B57}
+.outage p{margin:0;font-size:14.5px;line-height:1.6;color:#EAEAEA}
+@media (max-width:760px){.outage{margin-bottom:18px;padding:14px 16px;border-radius:18px}.outage .out-t{font-size:15.5px}.outage p{font-size:13.5px}}
 /* in-app browser warning */
 .inapp{margin:22px auto 6px;width:100%;max-width:460px;text-align:left;padding:18px 18px 14px;border-radius:22px;background:rgba(255,184,0,.1);border:1.5px solid rgba(255,196,60,.7);display:flex;flex-direction:column;gap:10px}
 .inapp[hidden]{display:none}

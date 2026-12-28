@@ -2,6 +2,8 @@
 export const STR = {
   vi: {
     lang: "Tiếng Việt",
+    stravaOutageTitle: "Tạm thời không tải được file export từ Strava",
+    stravaOutageText: "Link tải tệp lưu trữ trong email của Strava hiện đang bị lỗi từ phía Strava (InvalidAccessKeyId), nên tạm thời chưa thể lấy file mới để tạo recap. Nếu bạn đã tải sẵn file zip từ trước, bạn vẫn có thể chọn file bên dưới hoặc xem bản mẫu.",
     tagline: "Tổng kết năm thể thao, miễn phí",
     heroTitle: ["Một năm", "vận động,", "kể lại thật chất."],
     heroText: "Biến cả năm chạy bộ, đạp xe trên Strava thành chuỗi story có hiệu ứng và video dọc để đăng TikTok, Reels, Story. Miễn phí, dữ liệu không rời khỏi máy bạn.",
@@ -151,6 +153,8 @@ export const STR = {
   },
   en: {
     lang: "English",
+    stravaOutageTitle: "Strava archive downloads are currently down",
+    stravaOutageText: "The download link in Strava's export email is currently broken on Strava's side (InvalidAccessKeyId), so new archives can't be downloaded for now. If you already have an earlier zip file, you can still upload it below or try the sample recap.",
     tagline: "Your year in sport, free",
     heroTitle: ["A year of", "moving,", "told properly."],
     heroText: "Turn your whole year of running and riding on Strava into an animated story and a vertical video for TikTok, Reels and Stories. Free, and your data never leaves your device.",
