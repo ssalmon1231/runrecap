@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "themes": [
+    { "id": "tet", "name": { "vi": "Tết", "en": "Lunar New Year" }, "seasons": [["01-10", "02-28"]], "fg": "#FFFFFF", "ac": "#FFD24A", "bg": ["#B3121D", "#5E0710"], "motif": "blossom", "motifColor": "#FFD24A" },
+    { "id": "holiday", "name": { "vi": "Lễ 30/4 và 2/9", "en": "National holidays" }, "seasons": [["04-20", "05-05"], ["08-25", "09-05"]], "fg": "#FFFFFF", "ac": "#FFDD33", "bg": ["#D0151C", "#7E0A10"], "motif": "star", "motifColor": "#FFDD33" },
+    { "id": "moon", "name": { "vi": "Trung thu", "en": "Mid-Autumn" }, "seasons": [["09-06", "10-10"]], "fg": "#FFFFFF", "ac": "#FFC56B", "bg": ["#1C2350", "#0B0E26"], "motif": "moon", "motifColor": "#FFE3A8" },
+    { "id": "xmas", "name": { "vi": "Giáng sinh", "en": "Christmas" }, "seasons": [["12-05", "12-27"]], "fg": "#FFFFFF", "ac": "#FF6B5E", "bg": ["#12492F", "#072015"], "motif": "snow", "motifColor": "#FFFFFF" },
+    { "id": "trail", "name": { "vi": "Chạy trail", "en": "Trail" }, "seasons": [], "fg": "#FFFFFF", "ac": "#F2B84B", "bg": ["#28412F", "#101C14"], "motif": "contour", "motifColor": "#B9D6A8" },
+    { "id": "finish", "name": { "vi": "Về đích", "en": "Finish line" }, "seasons": [["12-28", "12-31"]], "fg": "#FFFFFF", "ac": "#5CE1E6", "bg": ["#3B1C7A", "#150A30"], "motif": "confetti", "motifColor": "#FF5FA2" }
+  ]
+}

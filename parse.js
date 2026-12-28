@@ -415,3 +415,24 @@ export async function readRoutes(data, acts, onProgress = () => {}) {
   onProgress(acts.length, acts.length);
   return routes;
 }
+
+// Single workout files straight from a watch or app (.fit, .gpx, .tcx, also .gz), several at once.
+// Used by the app's "add a workout" flow; readExport above still expects a full Strava export.
+// Returns { activities, routes: Map id -> [[lat, lon, ele], ...], failed }
+export async function readActivityFiles(files, onProgress = () => {}) {
+  await libs();
+  const list = [...files].filter(f => isActFile(f.name)).map(f => ({ file: f, path: f.name }));
+  const zip = folderZip(list), activities = [], routes = new Map();
+  let failed = 0;
+  for (let i = 0; i < list.length; i++) {
+    const path = list[i].path.replace(/^\.?\/+/, "");
+    try {
+      const f = await readActivityFile(zip, path);
+      const a = f && summarise(f, path);
+      if (a) { activities.push(a); if (f.pts.length > 1) routes.set(a.id, thin(f.pts, 400)); } else failed++;
+    } catch { failed++; }
+    onProgress(i + 1, list.length);
+    if (i % 5 === 4) await new Promise(r => setTimeout(r));
+  }
+  return { activities, routes, failed: failed + (files.length - list.length) };
+}

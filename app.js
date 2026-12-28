@@ -550,3 +550,19 @@ addEventListener("dragleave", e => { if (!hasFile(e)) return; if (--depth <= 0) 
 addEventListener("drop", async e => { if (!hasFile(e)) return; e.preventDefault(); depth = 0; $("dropall").hidden = true; const dt = e.dataTransfer, input = dropped(dt); if (st.data) back(); open(await input); });
 
 document.fonts.ready.then(() => { applyLang(); landingDemo(); });
+
+/* opened from the app (/app/ → "full studio"): build the recap from the activities saved on this device */
+const fromApp = new URLSearchParams(location.search);
+if (fromApp.has("vault")) {
+  import("./vault.js").then(async v => {
+    const data = await v.loadRecapData();
+    if (!data.activities.length) return;
+    await document.fonts.ready;
+    showStudio(data);
+    track("vault-open", { years: years(data.activities).length });
+    const y = +fromApp.get("year"), sp = fromApp.get("sport");
+    if (y && years(data.activities).includes(y)) st.year = y;
+    if (sp) st.sport = sp;
+    if (y || sp) { controls(); draw(); }
+  }).catch(e => console.error(e));
+}

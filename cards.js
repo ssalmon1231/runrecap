@@ -26,8 +26,8 @@ export function units(mi, lang) {
 // A number that counts up when the story plays.
 const cnt = (v, dp, u, str) => `<span data-count="${v}" data-dp="${dp}">${str ?? u.n(v, dp)}</span>`;
 
-export const CARD_KINDS = ["intro", "distance", "time", "sports", "months", "days", "best", "rhythm", "fun", "summary"];
-const SLOT = { intro: "a", distance: "b", time: "c", sports: "d", months: "a", days: "b", best: "c", rhythm: "d", fun: "a", summary: "b" };
+export const CARD_KINDS = ["intro", "distance", "time", "sports", "months", "days", "best", "rhythm", "fun", "yoy", "summary"];
+const SLOT = { intro: "a", distance: "b", time: "c", sports: "d", months: "a", days: "b", best: "c", rhythm: "d", fun: "a", yoy: "c", summary: "b" };
 
 /* ---------- decorative shapes (original artwork) ---------- */
 const svg = inner => `<svg class="yc-shapes" viewBox="0 0 1080 1920" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${inner}</svg>`;
@@ -43,6 +43,7 @@ const SHAPES = {
   best: svg(`<g class="spin slow" style="transform-origin:880px 380px">${Array.from({ length: 7 }, (_, i) => `<path d="${blob(880, 380, 120 + i * 95, i)}" ${SHS(12)} opacity="${(1 - i * .1).toFixed(2)}"/>`).join("")}</g>`),
   rhythm: svg(`<circle class="pulse" cx="900" cy="300" r="240" ${SH}/><g class="spin" style="transform-origin:900px 300px">${Array.from({ length: 16 }, (_, i) => `<rect x="890" y="-30" width="20" height="60" rx="10" ${SH} transform="rotate(${i * 22.5} 900 300)"/>`).join("")}</g>`),
   fun: svg(`<g class="drift">${[[160, 260, 90], [960, 520, 60], [900, 1560, 110], [170, 1700, 70], [600, 120, 40]].map(([x, y, r]) => `<path d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z" ${SH}/>`).join("")}</g>`),
+  yoy: svg(`<g class="drift">${Array.from({ length: 6 }, (_, i) => `<path d="M${-200 + i * 110} ${1900 - i * 40} L${500 + i * 110} ${1100 - i * 40} L${1200 + i * 110} ${400 - i * 40}" ${SHS(30)} opacity="${(.9 - i * .13).toFixed(2)}"/>`).join("")}</g>`),
   summary: svg(`<circle class="pulse" cx="540" cy="2100" r="880" ${SH}/>`),
 };
 
@@ -51,7 +52,7 @@ const SHAPES = {
 const GLOW = {
   intro: [[85, 12, 900], [8, 78, 700]], distance: [[15, 20, 800], [92, 88, 900]], time: [[50, 50, 1100], [90, 8, 500]],
   sports: [[10, 85, 900], [95, 30, 600]], months: [[80, 15, 800], [20, 60, 700]], days: [[90, 90, 900], [5, 20, 600]],
-  best: [[15, 90, 800], [85, 45, 700]], rhythm: [[20, 25, 700], [80, 85, 900]], fun: [[50, 40, 1000], [10, 95, 600]], summary: [[50, 0, 1100], [95, 75, 600]],
+  best: [[15, 90, 800], [85, 45, 700]], rhythm: [[20, 25, 700], [80, 85, 900]], fun: [[50, 40, 1000], [10, 95, 600]], yoy: [[88, 15, 900], [10, 85, 700]], summary: [[50, 0, 1100], [95, 75, 600]],
 };
 let seed = 1; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const TEX = {
@@ -239,6 +240,21 @@ ${map || `<div class="mega center" data-a="3"><b style="font-size:400px">${cnt(d
 <div class="stickers">${items.slice(0, 6).map(([v, l], i) => `<div class="stk" data-a="${2 + Math.floor(i / 2)}" style="--t:${tilt[i]}deg"><b style="font-size:${fit(v, 120, 820)}px">${v}</b><span>${l}</span></div>`).join("")}</div>`);
   },
 
+  yoy(s, o) {
+    const { c, u } = o, p = s.prev, pct = (a, b) => Math.round((a / b - 1) * 100), sign = v => (v > 0 ? "+" : v < 0 ? "−" : "±");
+    const v = pct(s.dist, p.dist), str = `${sign(v)}${u.n(Math.abs(v))}%`, max = Math.max(s.dist, p.dist), dn = s.count - p.count, dh = (s.moving - p.moving) / 3600;
+    const row = (y, d, on) => `<div class="yoy-r${on ? " on" : ""}"><span>${y}</span><i><i class="grow" style="width:${Math.max(3, d / max * 100).toFixed(1)}%"></i></i><b>${u.d(d)} ${u.short}</b></div>`;
+    return frame("yoy", o, `
+<p class="yl xl" data-a="1">${fill(p.toDate ? c.yoyToDate : c.yoyLead, { y: p.year })}</p>
+<div class="mega" data-a="2"><b style="font-size:${fit(str, 420, 1500)}px">${str}</b></div>
+<p class="yl xl tight" data-a="2">${c.yoyDist}</p>
+<div class="yoy" data-a="3">${row(s.year, s.dist, true)}${row(p.year, p.dist, false)}</div>
+<div class="duo" data-a="4">
+<div><b>${sign(dn)}${u.n(Math.abs(dn))}</b><span>${c.acts}</span></div>
+<div><b>${sign(Math.round(dh))}${u.n(Math.abs(dh))}</b><span>${c.hours}</span></div>
+</div>`);
+  },
+
   summary(s, o) {
     const { c, u } = o, top = s.sports.slice(0, 4);
     const head = o.name ? fill(c.sumLead, { year: o.year, name: esc(o.name) }) : fill(c.sumLeadAnon, { year: o.year });
@@ -269,7 +285,8 @@ export function available(s) {
     (k !== "distance" || s.dist > 1000) &&
     (k !== "best" || (s.best && s.best.dist > 0)) &&
     (k !== "months" || s.months.filter(m => m.count).length >= 2) &&
-    (k !== "fun" || s.dist > 1000));
+    (k !== "fun" || s.dist > 1000) &&
+    (k !== "yoy" || (s.prev && s.prev.count >= 3 && s.prev.dist > 1000 && s.dist > 1000)));
 }
 
 export function renderCard(kind, s, o) { return CARDS[kind](s, { ...o, c: CARD[o.lang] }); }

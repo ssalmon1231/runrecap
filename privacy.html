@@ -5,12 +5,23 @@
 <script defer src="https://cloud.umami.is/script.js" data-website-id="1350ce09-e467-47b4-9c6a-30073472de1c" data-domains="runrecap.site,www.runrecap.site,runrecap2026.vercel.app"></script></head>
 <body><main class="wrap" style="padding:60px 28px;max-width:760px;line-height:1.7">
 <h1 style="font-size:64px;margin-bottom:24px">Quyền riêng tư / Privacy</h1>
-<p>Trang này đọc file export Strava của bạn ngay trong trình duyệt. File không được tải lên bất kỳ máy chủ nào, không có tài khoản, không có cookie theo dõi. Đóng tab là dữ liệu biến mất.</p>
-<p>This site reads your Strava export inside your browser. The file is never uploaded, there are no accounts and no tracking cookies. Close the tab and the data is gone.</p>
+<h2 style="font-size:32px;margin:32px 0 8px">Trang tổng kết năm / Year recap page</h2>
+<p>Trang tổng kết năm đọc file export Strava của bạn ngay trong trình duyệt. File không được tải lên bất kỳ máy chủ nào, không cần tài khoản, không có cookie theo dõi.</p>
+<p>The year recap page reads your Strava export inside your browser. The file is never uploaded, no account is needed and there are no tracking cookies.</p>
+<h2 style="font-size:32px;margin:32px 0 8px">Ứng dụng RunRecap / The RunRecap app (runrecap.site/app, Android, iOS)</h2>
+<p><b>Không cần tài khoản:</b> ở chế độ khách, buổi tập bạn nạp hoặc nhập chỉ lưu trên thiết bị (IndexedDB) và không được gửi đi đâu.</p>
+<p><b>Khi bạn đăng nhập</b> (Strava, Google, Apple hoặc email), chúng tôi lưu: email hoặc mã tài khoản, tên hiển thị, ảnh đại diện, và các buổi tập của bạn (thời gian, môn, quãng đường, thời lượng, độ cao, nhịp tim trung bình, calo, đường đi rút gọn) để đồng bộ giữa các thiết bị. Dữ liệu được lưu trên Supabase và chỉ chính bạn đọc được.</p>
+<p><b>Strava:</b> khi bạn kết nối, RunRecap chỉ xin quyền đọc hoạt động (<code>read, activity:read_all</code>). Mã truy cập Strava được mã hóa và chỉ nằm trên máy chủ. Dữ liệu Strava của bạn chỉ hiển thị cho chính bạn, không bao giờ cho người khác, không bán và không dùng để huấn luyện AI. Khi bạn ngắt kết nối trong app hoặc thu hồi quyền trên Strava, chúng tôi xóa mã truy cập; khi bạn xóa một hoạt động trên Strava, bản sao của nó cũng bị xóa.</p>
+<p><b>Xóa dữ liệu:</b> trong app, mục Hồ sơ có nút "Xóa tài khoản" xóa vĩnh viễn tài khoản và mọi dữ liệu; nút "Xóa dữ liệu trên máy" xóa dữ liệu trên thiết bị.</p>
+<p><b>No account needed:</b> in guest mode, the workouts you add stay on your device (IndexedDB) and are not sent anywhere.</p>
+<p><b>When you sign in</b> (Strava, Google, Apple or email) we store your email or account id, display name, profile picture and your workouts (start time, sport, distance, duration, elevation, average heart rate, calories, a simplified route) to sync them across your devices. It is stored with Supabase and only you can read it.</p>
+<p><b>Strava:</b> when you connect, RunRecap only asks to read your activities (<code>read, activity:read_all</code>). Strava tokens are encrypted and stay on the server. Your Strava data is shown only to you, never to anyone else, never sold and never used to train AI. Disconnecting in the app or revoking access on Strava deletes our tokens; deleting an activity on Strava deletes our copy.</p>
+<p><b>Deleting data:</b> Profile → "Delete account" permanently deletes your account and all its data; "Clear data on this device" removes what is stored locally.</p>
+<h2 style="font-size:32px;margin:32px 0 8px">Thống kê ẩn danh / Anonymous analytics</h2>
 <p>Trang có dùng Vercel Web Analytics để đếm lượt truy cập và Vercel Speed Insights để đo tốc độ tải trang. Hai công cụ này chỉ gửi số liệu ẩn danh (lượt xem trang, nguồn truy cập, loại thiết bị, thời gian tải), không dùng cookie và không bao giờ chạm tới file Strava hay số liệu tập luyện của bạn.</p>
 <p>The site uses Vercel Web Analytics to count visits and Vercel Speed Insights to measure page speed. They only send anonymous data (page views, referrer, device type, load time), use no cookies and never touch your Strava file or workout data.</p>
 <p>Trang cũng dùng Umami để đếm ẩn danh số lần các nút chính được dùng, ví dụ đọc file thành công, tải ảnh, xuất video, đổi bộ màu hay bật nhạc. Mỗi lần chỉ gửi tên hành động và vài thông tin chung như bộ màu đang chọn hoặc số môn thể thao. Umami không dùng cookie. Tên, ảnh, nội dung file và mọi con số tập luyện của bạn không bao giờ được gửi đi.</p>
 <p>The site also uses Umami to count, anonymously, how often the main buttons are used: a file read successfully, images saved, a video made, a theme changed or music turned on. Each count only carries the action's name and coarse settings such as the theme or how many sports there are. Umami uses no cookies. Your name, photo, file contents and workout numbers are never sent.</p>
-<p>Không liên kết với Strava. Strava là thương hiệu của Strava, Inc. / Not affiliated with Strava. Strava is a trademark of Strava, Inc.</p>
+<p>Không liên kết với Strava. Strava là thương hiệu của Strava, Inc. / Not affiliated with Strava. Strava is a trademark of Strava, Inc. Liên hệ / Contact: qua trang GitHub của dự án / via the project's GitHub page.</p>
 <p><a href="./">← Trang chủ / Home</a></p>
 </main></body></html>

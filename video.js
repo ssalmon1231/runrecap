@@ -201,17 +201,17 @@ function drawFrame(ctx, layers, t) {
 /* ---------- backing track (see MUSIC in config.js) ---------- */
 let trackData = null;
 // Renders `seconds` of the track starting at `start`, looping if needed, with a short fade in and out.
-export async function makeMusic(seconds, start = 0, sampleRate = 48000) {
-  trackData ??= fetch(MUSIC.src).then(r => { if (!r.ok) throw new Error("MUSIC"); return r.arrayBuffer(); }).catch(e => { trackData = null; throw e; });
+export async function makeMusic(seconds, start = 0, sampleRate = 48000, src = MUSIC.src) {
+  trackData ??= fetch(src).then(r => { if (!r.ok) throw new Error("MUSIC"); return r.arrayBuffer(); }).catch(e => { trackData = null; throw e; });
   const ac = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
   const buf = await ac.decodeAudioData((await trackData).slice(0));
-  const src = ac.createBufferSource(), g = ac.createGain();
-  src.buffer = buf; src.loop = true;
+  const node = ac.createBufferSource(), g = ac.createGain();
+  node.buffer = buf; node.loop = true;
   const fade = Math.min(1.8, seconds / 3);
   g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(.9, .08);
   g.gain.setValueAtTime(.9, seconds - fade); g.gain.linearRampToValueAtTime(0, seconds);
-  src.connect(g).connect(ac.destination);
-  src.start(0, Math.max(0, Math.min(start, buf.duration - 1)));
+  node.connect(g).connect(ac.destination);
+  node.start(0, Math.max(0, Math.min(start, buf.duration - 1)));
   return ac.startRendering();
 }
 
@@ -224,7 +224,7 @@ function download(blob, name) {
 // Every H.264 profile the browser says it can do, first with the GPU, then in software.
 // Some GPU drivers accept a config and only fail on the first frame, so each one is also tried on a few frames.
 const VCODECS = ["avc1.640028", "avc1.4d0028", "avc1.42002a", "avc1.420034"];
-async function videoConfigs() {
+export async function videoConfigs() {
   const out = [];
   for (const hardwareAcceleration of ["no-preference", "prefer-software"]) {
     let n = 0;
@@ -236,7 +236,7 @@ async function videoConfigs() {
   return out;
 }
 const cfgName = c => c.codec + (c.hardwareAcceleration === "prefer-software" ? "/sw" : "/hw");
-async function probe(cfg, canvas) {
+export async function probe(cfg, canvas) {
   let err = null, got = 0;
   const ve = new VideoEncoder({ output: () => got++, error: e => (err = e) });
   try {
@@ -325,7 +325,7 @@ async function encode({ cards, host, music, musicStart, name, onProgress, signal
   }
 }
 
-async function encodeAudio(audio) {
+export async function encodeAudio(audio) {
   const acodec = await pickAudioCodec();
   if (!acodec) return null;
   const chunks = []; let err = null;
